@@ -1,2 +1,12 @@
 // Pure Java: DTOs, blueprint format, region encoding, renderer and the WorldEditBridge contract.
 // No Bukkit or WorldEdit dependencies so it can be unit tested in isolation.
+
+// Remakes the block textures from openly licensed packs, see TexturePack:
+// ./gradlew :common:blockTextures -Pclient=<client.jar> -Ppacks=<fidelity.zip>,<legacy.zip>
+tasks.register('blockTextures', JavaExec) {
+    classpath = files(sourceSets.main.java.classesDirectory, sourceSets.test.java.classesDirectory)
+    dependsOn 'testClasses'
+    mainClass = 'me.abdiskiosk.minecraftaibuilder.common.TexturePack'
+    args providers.gradleProperty('client').getOrElse('client.jar'), providers.gradleProperty('packs').getOrElse('pack.zip'),
+            file('src/main/resources/me/abdiskiosk/minecraftaibuilder/common').path
+}

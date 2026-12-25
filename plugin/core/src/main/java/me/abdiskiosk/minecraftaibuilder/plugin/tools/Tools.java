@@ -24,6 +24,8 @@ import me.abdiskiosk.minecraftaibuilder.common.Schematic;
 import me.abdiskiosk.minecraftaibuilder.common.SelectionInfo;
 import me.abdiskiosk.minecraftaibuilder.common.Terrain;
 import me.abdiskiosk.minecraftaibuilder.common.Vec3;
+import me.abdiskiosk.minecraftaibuilder.common.design.DesignLint;
+import me.abdiskiosk.minecraftaibuilder.common.design.StarterAssets;
 import me.abdiskiosk.minecraftaibuilder.plugin.BuildService;
 import me.abdiskiosk.minecraftaibuilder.plugin.AssetLibrary;
 import me.abdiskiosk.minecraftaibuilder.plugin.History;
@@ -71,13 +73,18 @@ public final class Tools {
             Edits the world; ops run in order as ONE undo step. origin=[x,y,z] makes op coordinates offsets from it; vars={"W":"70%stone_bricks,30%andesite"} lets patterns and states say $W. Each op is {"op":name,...}:
             fill: region, pattern, mode=solid|walls|outline, from=mask to replace
             blocks: blocks={"state":[[x,y,z] or box [x1,y1,z1,x2,y2,z2],...]}; doors, beds and tall plants get their other half
-            roof: region=[x1,y,z1,x2,y,z2] (wall footprint, y=eaves), stairs, style=gable|hip, along=x|z, overhang=1, gable=end-wall pattern, ridge
+            building: region=[x1,y,z1,x2,y,z2] (outer walls, y=ground+1), style, floors, door=side, wings=[[x1,z1,x2,z2],...], roof, pitch, dormers, chimney, roles={wall:pattern,...}. A whole shell with depth, roof, stairs, lights; start houses with it
+            facade: region (wall 1 thick), facing, style, bay, door. Gives a wall pillars, windows, sills, cornice
+            roof: region=[x1,y,z1,x2,y,z2] (wall footprint, y=eaves), stairs, style=gable|hip|gambrel|flat, pitch=shallow|normal|steep, wings, along=x|z, overhang=1, gable=end-wall pattern, trim=edge stairs, dormers, ridge
+            furnish: region (a room's air, from just above its floor), room, style
+            path: points=[[x,y,z],...], width=3, style or pattern, lights=spacing. landscape: region, type, density=1, trees. After the build; they keep off it
             tree: at, type=oak|birch|spruce|jungle|acacia|dark_oak|cherry|large_oak
             cylinder: base, radius, height, pattern, hollow, radius_z. sphere: center, radius, pattern, hollow, radius_y, radius_z. pyramid: base, size, pattern, hollow. line: from, to, pattern, thickness
-            paste: origin (min corner)+rotation or at (anchor)+facing, and blueprint={palette:{"S":"stone_bricks","_":"air"},layers:[[row per z] per y]} (rows run along +x; "4S" repeats; '.' keeps the block; row "^"/"3^" repeats the last row, layer ["^"] the one below), name=saved or path=absolute .json/.schem
+            paste: origin (min corner)+rotation or at (anchor)+facing, and blueprint={palette:{"S":"stone_bricks","_":"air"},layers:[[row per z] per y]} (rows run along +x; "4S" repeats; '.' keeps the block; row "^"/"3^" repeats the last row, layer ["^"] the one below), name=saved, name+style=starter piece, or path=absolute .json/.schem
             clone: region, to, rotation, flip=x|z, repeat, step=[dx,dy,dz], air
             foundation: region, pattern (ground up to region top). overlay: region, pattern, depth=1|raise. smooth: region, iterations. These see the ground as before the call
-            light: region, block=torch; lights dark floors, runs last""";
+            light: region, block=torch; lights dark floors, runs last
+            Any pattern may be noise:70%a,30%b (patches, looks weathered) or gradient:bottom,middle,top""";
     private static final long MAX_BLUEPRINT_BYTES = 5L * 1024 * 1024;
     private static final Pattern VAR = Pattern.compile("\\$([A-Za-z_][A-Za-z0-9_]*)");
     private static final int MAX_TELL = 256;
@@ -99,6 +106,15 @@ public final class Tools {
                 "Call first: players (position/facing/looked-at block), selection, markers, areas, regions, notes, lessons, assets, server version.",
                 schema(""), a -> context(a, service)));
 
+        registry.register(new Tool("guide",
+                "How to make builds look good, short, by topic: " + String.join(", ", Guide.TOPICS) + ". Read design before building anything new.",
+                schema("\"topic\":{\"type\":\"string\"}"), a -> {
+                    a.only("guide", "topic");
+                    JsonObject o = new JsonObject();
+                    o.addProperty("guide", Guide.text(a.str("topic", "design")));
+                    return ToolResult.of(o);
+                }));
+
         registry.register(new Tool("block_info",
                 "Blocks on THIS server: name gives valid?, properties and values (facing, half, ...), closest names if unknown; search=words lists matching blocks.",
                 schema("\"name\":{\"type\":\"string\"},\"search\":{\"type\":\"string\"}"),
@@ -110,7 +126,7 @@ public final class Tools {
                 a -> read(a, service)));
 
         registry.register(new Tool("check_region",
-                "Cheapest build check: " + String.join(", ", RegionLint.KINDS) + " as counts and a few coordinates. checks=comma list (default all), limit=coordinates per kind (default 5).",
+                "Cheapest build check: " + String.join(", ", RegionLint.KINDS) + " as counts and a few coordinates. checks=comma list (default all) or design (flat walls, plain surfaces, cut-off roofs, empty rooms, blocked doors), limit=coordinates per kind (default 5).",
                 schema("\"region\":" + REGION + ",\"checks\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\"}", "region"),
                 a -> check(a, service)));
 
@@ -405,16 +421,26 @@ public final class Tools {
             for (String kind : a.str("checks").split(",")) {
                 String k = kind.trim();
                 if (k.isEmpty()) continue;
-                if (!RegionLint.KINDS.contains(k)) {
-                    throw new EditException("unknown check '" + k + "'; use " + String.join(", ", RegionLint.KINDS));
+                if (k.equals("design")) {
+                    kinds.addAll(DesignLint.KINDS);
+                    continue;
+                }
+                if (!RegionLint.KINDS.contains(k) && !DesignLint.KINDS.contains(k)) {
+                    throw new EditException("unknown check '" + k + "'; use " + String.join(", ", RegionLint.KINDS) + ", design ("
+                            + String.join(", ", DesignLint.KINDS) + ")");
                 }
                 kinds.add(k);
             }
             if (kinds.isEmpty()) kinds = null;
         }
         Set<String> only = kinds;
-        List<RegionLint.Issue> found = service.reading(a.caller().world(), box, () ->
-                RegionLint.check(box, service.read(a.caller().world(), box), only, service.bridge().catalog().legacy(), limit));
+        List<RegionLint.Issue> found = service.reading(a.caller().world(), box, () -> {
+            String[] states = service.read(a.caller().world(), box);
+            List<RegionLint.Issue> all = new ArrayList<>(RegionLint.check(box, states, only, service.bridge().catalog().legacy(), limit));
+            // Looks are advice, so they are only judged when asked for.
+            if (only != null && only.stream().anyMatch(DesignLint.KINDS::contains)) all.addAll(DesignLint.check(box, states, only, limit));
+            return all;
+        });
         JsonArray issues = new JsonArray();
         for (RegionLint.Issue issue : found) {
             JsonObject o = new JsonObject();
@@ -489,7 +515,16 @@ public final class Tools {
         ToolResult out = jobJson(result, true);
         if (ambiguousCaller(a.caller())) out.data().addProperty("as", a.caller().name());
         addSkipped(out.data(), a.skipped());
-        return out;
+        if (!a.made().isEmpty() && !out.data().has("error")) out.data().add("made", a.made());
+        if (result.changed() == 0) return out;
+        Box built = null;
+        for (Op op : ops) {
+            // What surrounds a build is not the build: a review looks at the house, not at the whole meadow.
+            if (op.kind().equals("landscape") || op.kind().equals("path")) continue;
+            Box b = op.bounds();
+            built = built == null ? b : Box.of(Vec3.min(built.min(), b.min()), Vec3.max(built.max(), b.max()));
+        }
+        return built == null ? out : out.at(built);
     }
 
     /** What library pastes left out, capped: the result must not grow with the asset. */
@@ -681,8 +716,13 @@ public final class Tools {
      */
     private static JsonObject withVars(JsonObject op, Map<String, String> vars) {
         JsonObject out = op.deepCopy();
-        for (String field : List.of("pattern", "from", "stairs", "gable", "ridge", "block")) {
+        for (String field : List.of("pattern", "from", "stairs", "gable", "ridge", "block", "trim", "window")) {
             if (isString(out.get(field))) out.addProperty(field, expand(out.get(field).getAsString(), vars));
+        }
+        if (out.has("roles") && out.get("roles").isJsonObject()) {
+            for (Map.Entry<String, JsonElement> e : out.getAsJsonObject("roles").entrySet()) {
+                if (isString(e.getValue())) e.setValue(new JsonPrimitive(expand(e.getValue().getAsString(), vars)));
+            }
         }
         if (out.has("blueprint") && out.get("blueprint").isJsonObject()) {
             JsonElement palette = out.getAsJsonObject("blueprint").get("palette");
@@ -729,6 +769,8 @@ public final class Tools {
             case "clone" -> cloneOps(a);
             case "foundation", "overlay" -> terrainOps(type, a);
             case "roof" -> roofOps(a);
+            case "building" -> DesignOps.building(a);
+            case "facade" -> DesignOps.facade(a);
             default -> List.of(parseOne(type, a));
         };
     }
@@ -787,7 +829,7 @@ public final class Tools {
                 yield blocks(a);
             }
             case "paste", "place_blueprint" -> {
-                a.only("place_blueprint", "blueprint", "path", "name", "origin", "rotation", "at", "facing");
+                a.only("place_blueprint", "blueprint", "path", "name", "origin", "rotation", "at", "facing", "style");
                 int rotation = a.integer("rotation", 0);
                 if (rotation % 90 != 0) throw new EditException("rotation must be a multiple of 90");
                 if (a.has("origin") == a.has("at")) throw new EditException("give exactly one of \"origin\" or \"at\"");
@@ -809,7 +851,10 @@ public final class Tools {
                 a.only("light", "region", "block");
                 yield new Op.Light(a.region("region"), a.str("block", "torch"));
             }
-            default -> throw new EditException("unknown op '" + type + "'; use fill, blocks, roof, tree, cylinder, sphere, pyramid, line, "
+            case "furnish" -> DesignOps.furnish(a);
+            case "path" -> DesignOps.path(a);
+            case "landscape" -> DesignOps.landscape(a);
+            default -> throw new EditException("unknown op '" + type + "'; use building, facade, roof, furnish, path, landscape, fill, blocks, tree, cylinder, sphere, pyramid, line, "
                     + "paste, clone, foundation, overlay, smooth or light");
         };
     }
@@ -851,7 +896,9 @@ public final class Tools {
 
     /** A gable or hip roof over a wall footprint; the region's lowest y is the eaves row. */
     private static List<Op> roofOps(Args a) {
-        a.only("roof", "region", "stairs", "style", "along", "overhang", "gable", "ridge");
+        a.only("roof", "region", "stairs", "style", "along", "overhang", "gable", "ridge", "pitch", "wings", "trim", "dormers", "window", "chimney", "chimney_block");
+        for (String shaped : List.of("pitch", "wings", "trim", "dormers", "window", "chimney", "chimney_block")) if (a.has(shaped)) return DesignOps.roof(a);
+        if (a.str("style", "gable").matches("gambrel|flat")) return DesignOps.roof(a);
         Box box = a.region("region");
         if (box.sizeX() > MAX_ROOF_SIDE || box.sizeZ() > MAX_ROOF_SIDE) throw new EditException("roof is at most " + MAX_ROOF_SIDE + " blocks a side");
         Box walls = box.withY(box.min().y(), box.min().y());
@@ -863,7 +910,7 @@ public final class Tools {
             if (a.has("along") || a.has("gable")) throw new EditException("\"along\" and \"gable\" only apply to style gable");
             return Roofs.hip(walls, stairs, overhang, ridge);
         }
-        if (!style.equals("gable")) throw new EditException("style must be gable or hip");
+        if (!style.equals("gable")) throw new EditException("style must be gable, hip, gambrel or flat");
         // The ridge of a house runs along its longer side unless told otherwise.
         String along = a.str("along", box.sizeX() >= box.sizeZ() ? "x" : "z");
         if (!along.equals("x") && !along.equals("z")) throw new EditException("along must be \"x\" or \"z\"");
@@ -886,7 +933,7 @@ public final class Tools {
         return type.equals("foundation") ? Terrain.foundation(box, states, pattern) : Terrain.overlay(box, states, pattern, depth, raise);
     }
 
-    private static int range(Args a, String name, int def, int min, int max) {
+    static int range(Args a, String name, int def, int min, int max) {
         int v = a.integer(name, def);
         if (v < min || v > max) throw new EditException(name + " must be " + min + ".." + max);
         return v;
@@ -967,12 +1014,17 @@ public final class Tools {
         } else if (a.has("name")) {
             String name = savedName(a.str("name"));
             AssetLibrary library = a.service().personalLibrary();
+            // Asked for with a style, so a starter piece never stands in for one of the user's own that could not be read.
+            if (a.has("style")) {
+                StarterAssets.Piece piece = StarterAssets.get(name, DesignOps.style(a, null), DesignOps.valid(a));
+                return new AssetLibrary.Asset(piece.blueprint(), piece.anchor());
+            }
             if (!Files.isRegularFile(savedDir(a.service()).resolve(name + ".json")) && library != null) {
                 AssetLibrary.Asset asset;
                 try {
                     asset = library.load(name, a.service().config().maxVolumePerOp());
                 } catch (EditException e) {
-                    throw new EditException("no local blueprint '" + name + "'; " + e.getMessage(), e);
+                    throw new EditException("no local blueprint '" + name + "'; " + e.getMessage() + starterHint(name), e);
                 }
                 // Skipped cells are kept, not removed, so the size and with it the anchor stay valid.
                 return new AssetLibrary.Asset(withoutUnknown(asset.blueprint(), name, a), asset.anchor());
@@ -1052,6 +1104,10 @@ public final class Tools {
         return path;
     }
 
+    private static String starterHint(String name) {
+        return StarterAssets.has(name) ? "; for the starter piece of that name add \"style\"" : "";
+    }
+
     private static Path savedDir(BuildService service) {
         return service.dataDir().resolve("blueprints");
     }
@@ -1076,7 +1132,7 @@ public final class Tools {
         Path path = savedDir(service).resolve(savedName(name) + ".json");
         if (!Files.isRegularFile(path)) {
             List<String> saved = savedBlueprints(service);
-            throw new EditException("no saved blueprint '" + name + "'; " + (saved.isEmpty()
+            throw new EditException("no saved blueprint '" + name + "'" + starterHint(name) + "; " + (saved.isEmpty()
                     ? "none saved yet (use save_blueprint)" : "saved: " + String.join(", ", saved)));
         }
         return readBlueprintFile(path);

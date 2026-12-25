@@ -46,6 +46,11 @@ public final class BlockTraits {
     private BlockTraits() {
     }
 
+    /** Flowers, grass, crops and saplings: drawn as crossed planes, not as a block. */
+    public static boolean plant(String type) {
+        return type != null && (PLANTS.contains(type) && !type.endsWith("azalea") || type.endsWith("_sapling") || type.endsWith("_tulip"));
+    }
+
     /** A full block, by type alone. Slabs count as partial here; use {@link #fullCubeState} when the state is known. */
     public static boolean fullCube(String type) {
         if (RegionCodec.isAir(type)) return false;

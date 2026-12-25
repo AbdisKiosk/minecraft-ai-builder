@@ -5,7 +5,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Approximate map colours by block name keyword. Good enough for Claude to judge shape and palette. */
+/**
+ * One colour per block: the mean of its texture in {@link BlockTextures}, or a guess by keyword for a block without one
+ * (modded, or newer than the table). The map uses it, and renders of changes, which are tinted.
+ */
 public final class BlockColors {
 
     // Checked in insertion order, so specific keywords must come before generic ones.
@@ -63,6 +66,8 @@ public final class BlockColors {
     }
 
     private static int lookup(String type) {
+        Integer measured = BlockTextures.color(type);
+        if (measured != null) return measured;
         // A dyed block has its dye's colour, not its material's: red_wool is red although "wool" alone is white.
         // Only for dyeable materials, so red_sandstone, blue_ice and white_tulip keep their own colours.
         for (String dye : DYES) {

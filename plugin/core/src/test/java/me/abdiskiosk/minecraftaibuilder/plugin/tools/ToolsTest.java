@@ -287,9 +287,9 @@ class ToolsTest {
         assertEquals(new Op.Tree(new Vec3(112, 64, 3), "birch"), ops.get(ops.size() - 2));
         assertEquals(new Op.Light(Box.of(new Vec3(100, 64, 0), new Vec3(108, 68, 6)), "torch"), ops.get(ops.size() - 1));
 
-        assertEquals("ops[0] (roof): style must be gable or hip",
-                error("build", "{\"ops\":[{\"op\":\"roof\",\"region\":[0,5,0,8,5,6],\"stairs\":\"oak_stairs\",\"style\":\"flat\"}]}"));
-        assertTrue(error("build", "{\"ops\":[{\"op\":\"dome\"}]}").startsWith("ops[0] (dome): unknown op 'dome'; use fill, blocks, roof, tree"));
+        assertEquals("ops[0] (roof): style must be gable, hip, gambrel or flat",
+                error("build", "{\"ops\":[{\"op\":\"roof\",\"region\":[0,5,0,8,5,6],\"stairs\":\"oak_stairs\",\"style\":\"dome\"}]}"));
+        assertTrue(error("build", "{\"ops\":[{\"op\":\"dome\"}]}").startsWith("ops[0] (dome): unknown op 'dome'; use building, facade, roof, furnish"));
         // One op may be given without the brackets.
         assertEquals(1, Tools.batchOps(args("{\"ops\":{\"op\":\"tree\",\"at\":[0,64,0]}}")).size());
     }
@@ -325,7 +325,7 @@ class ToolsTest {
 
     @Test
     void checkRegionNamesTheValidChecks() {
-        assertEquals("unknown check 'floaty'; use floating, unsupported, gaps, halves, stairs, unconnected, dark",
+        assertEquals("unknown check 'floaty'; use floating, unsupported, gaps, halves, stairs, unconnected, dark, design (flat, plain, eaves, flush, empty, blocked)",
                 error("check_region", "{\"region\":[0,64,0,4,68,4],\"checks\":\"floating,floaty\"}"));
         assertTrue(error("check_region", "{\"region\":[0,64,0,4,68,4],\"mode\":\"full\"}").contains("unknown argument \"mode\""));
     }
@@ -890,5 +890,57 @@ class ToolsTest {
         String message = assertThrows(EditException.class, () -> withAsset(none,
                 () -> single("paste", args("{\"name\":\"window\",\"origin\":[0,64,0]}"))), "air alone is not a paste").getMessage();
         assertEquals("this server has none of the blocks of asset 'window': copper_bulb", message);
+    }
+
+    private Args modern(String json) {
+        BlockCatalog all = new BlockCatalog() {
+            public String describe() { return "all"; }
+            public boolean legacy() { return false; }
+            public boolean strictProperties() { return true; }
+            public Optional<BlockInfo> info(String type) { return Optional.of(new BlockInfo(type, Map.of(), List.of(), null)); }
+            public List<String> suggest(String type, int max) { return List.of(); }
+            public List<String> search(String query, int max) { return List.of(); }
+        };
+        BuildService s = new BuildService(null, new FakeBridge() {
+            @Override public BlockCatalog catalog() { return all; }
+        }, config, dataDir);
+        return new Args(JsonParser.parseString(json).getAsJsonObject(), caller, s);
+    }
+
+    @Test
+    void aBuildingSaysWhereItsRoomsAre() {
+        for (int x = -3; x <= 20; x++) for (int z = -3; z <= 20; z++) world.put(new Vec3(100 + x, 62, z), "grass_block");
+        Args a = modern("{\"origin\":[100,65,0],\"ops\":[{\"op\":\"building\",\"region\":[0,0,0,12,0,8],\"wings\":[[7,8,12,14]],\"style\":\"medieval\",\"floors\":2}]}");
+        List<Op> ops = Tools.batchOps(a);
+        // The plinth goes down to the grass three below.
+        assertTrue(ops.stream().anyMatch(o -> o instanceof Op.Fill f && f.box().min().y() == 63 && f.box().max().y() == 64));
+        JsonObject made = a.made().get(0).getAsJsonObject();
+        assertEquals("[[101,66,1,111,69,7],[101,71,1,111,74,7]]", made.get("rooms").toString());
+        assertEquals(75, made.get("eaves").getAsInt());
+    }
+
+    @Test
+    void designOpsNameWhatIsWrong() {
+        assertTrue(error("build", "{\"ops\":[{\"op\":\"building\",\"region\":[0,64,0,8,64,8]}]}").contains("styles: medieval"));
+        assertTrue(error("build", "{\"ops\":[{\"op\":\"building\",\"region\":[0,64,0,8,64,8],\"style\":\"medieval\",\"wings\":[[1,2,3]]}]}").contains("wings[0] must be [x1,z1,x2,z2]"));
+        assertTrue(error("build", "{\"ops\":[{\"op\":\"building\",\"region\":[0,64,0,8,64,8],\"style\":\"medieval\",\"roles\":{\"walls\":\"stone\"}}]}").contains("unknown role 'walls'"));
+        assertTrue(error("build", "{\"ops\":[{\"op\":\"paste\",\"name\":\"bench\",\"at\":[0,64,0]}]}").contains("add \"style\""));
+        assertTrue(error("guide", "{\"topic\":\"cooking\"}").contains("topics: design"));
+    }
+
+    @Test
+    void starterPiecesTurnToTheirFacing() {
+        Op.Paste p = (Op.Paste) Tools.batchOps(modern("{\"ops\":[{\"op\":\"paste\",\"name\":\"bench\",\"style\":\"nordic\",\"at\":[10,64,10],\"facing\":\"east\"}]}")).get(0);
+        assertEquals(270, p.rotation());
+        assertTrue(p.blueprint().palette().containsValue("birch_stairs[facing=north]"));
+    }
+
+    /** A topic is read into the conversation, so each stays a page at most. */
+    @Test
+    void guideTopicsAreShort() {
+        for (String topic : Guide.TOPICS) {
+            String text = Guide.text(topic);
+            assertTrue(text.length() > 400 && text.length() < 4200, topic + " is " + text.length());
+        }
     }
 }

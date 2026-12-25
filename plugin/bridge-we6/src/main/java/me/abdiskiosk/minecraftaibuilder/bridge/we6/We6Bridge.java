@@ -33,6 +33,7 @@ import com.sk89q.worldedit.util.TreeGenerator;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.registry.BlockRegistry;
 import com.sk89q.worldedit.world.registry.LegacyWorldData;
+import me.abdiskiosk.minecraftaibuilder.common.Blend;
 import me.abdiskiosk.minecraftaibuilder.common.BlockCatalog;
 import me.abdiskiosk.minecraftaibuilder.common.BlockDiff;
 import me.abdiskiosk.minecraftaibuilder.common.Blueprint;
@@ -320,7 +321,20 @@ public final class We6Bridge implements WorldEditBridge {
             }
         }
 
+        /** WorldEdit asks a pattern for each block by position, which is all a blend needs. */
+        private com.sk89q.worldedit.function.pattern.Pattern blend(String input) {
+            Blend blend = Blend.of(input);
+            BaseBlock[] mix = blend.states().stream().map(this::block).toArray(BaseBlock[]::new);
+            return new com.sk89q.worldedit.function.pattern.AbstractPattern() {
+                @Override
+                public BaseBlock apply(com.sk89q.worldedit.Vector at) {
+                    return mix[blend.index(at.getBlockX(), at.getBlockY(), at.getBlockZ())];
+                }
+            };
+        }
+
         private com.sk89q.worldedit.function.pattern.Pattern newPattern(String input) {
+            if (Blend.is(input) && !patterns.containsKey(input)) patterns.put(input, blend(input));
             return patterns.computeIfAbsent(input, in -> parsing(() -> {
                 try {
                     return WorldEdit.getInstance().getPatternFactory().parseFromInput(LegacyNames.translate(in, false), context());

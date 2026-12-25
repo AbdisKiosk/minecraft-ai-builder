@@ -28,8 +28,9 @@ public final class McpEndpoint {
             - Every tool also takes "player" (who acts; default: the only online player, needed for ~ and selections when several are online) and "world".
             - Patterns are WorldEdit syntax with modern block names and states: 80%stone_bricks,20%andesite or oak_stairs[facing=east,half=top]. A stair's facing is the side it rises towards.
             - Blocks differ by server version. Unknown blocks and bad property values are rejected before anything is built; block_info gives valid names and properties.
-            - build makes every edit. Put a whole phase in one call (one undo step) with "origin", and use its roof, tree, light and box forms instead of listing blocks.
-            - Check with check_region (text, cheapest) first, then one render_region; avoid read_region mode=full.
+            - Before you build something new, read guide (topic design): it turns a short wish into a design worth building.
+            - build makes every edit. Put a whole phase in one call (one undo step) with "origin". Let its building, facade, roof, furnish, path and landscape ops do what they can; list blocks only for what makes the build special.
+            - Check with check_region (text, cheapest) first, then checks=design, then one or two render_region; fix what they show before you say it is done. Avoid read_region mode=full.
             - Large or repetitive builds: write a script with the aibuilder Python SDK instead of many calls.""";
 
     /** A result larger than this (about 7,000 tokens) is refused instead of filling Claude's context. */
@@ -173,6 +174,17 @@ public final class McpEndpoint {
         JsonObject out = new JsonObject();
         out.add("content", content);
         out.addProperty("isError", r.error());
+        if (r.built() != null) {
+            JsonArray box = new JsonArray();
+            for (var v : new me.abdiskiosk.minecraftaibuilder.common.Vec3[]{r.built().min(), r.built().max()}) {
+                box.add(v.x());
+                box.add(v.y());
+                box.add(v.z());
+            }
+            JsonObject meta = new JsonObject();
+            meta.add("built", box);
+            out.add("_meta", meta);
+        }
         return out;
     }
 

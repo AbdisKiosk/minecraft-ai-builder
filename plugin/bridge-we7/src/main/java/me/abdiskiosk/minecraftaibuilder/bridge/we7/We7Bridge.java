@@ -34,6 +34,7 @@ import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.block.BaseBlock;
 import com.sk89q.worldedit.world.block.BlockState;
 import com.sk89q.worldedit.world.block.BlockTypes;
+import me.abdiskiosk.minecraftaibuilder.common.Blend;
 import me.abdiskiosk.minecraftaibuilder.common.BlockCatalog;
 import me.abdiskiosk.minecraftaibuilder.common.BlockDiff;
 import me.abdiskiosk.minecraftaibuilder.common.Blueprint;
@@ -308,6 +309,7 @@ public final class We7Bridge implements WorldEditBridge {
         }
 
         private Pattern pattern(String input) {
+            if (Blend.is(input) && !patterns.containsKey(input)) patterns.put(input, blend(input));
             return patterns.computeIfAbsent(input, in -> {
                 try {
                     return WorldEdit.getInstance().getPatternFactory().parseFromInput(in, context());
@@ -315,6 +317,18 @@ public final class We7Bridge implements WorldEditBridge {
                     throw new EditException("bad pattern '" + in + "': " + e.getMessage());
                 }
             });
+        }
+
+        /** WorldEdit asks a pattern for each block by position, which is all a blend needs. */
+        private Pattern blend(String input) {
+            Blend blend = Blend.of(input);
+            BaseBlock[] mix = blend.states().stream().map(this::block).toArray(BaseBlock[]::new);
+            return new Pattern() {
+                @Override
+                public BaseBlock applyBlock(BlockVector3 at) {
+                    return mix[blend.index(at.getBlockX(), at.getBlockY(), at.getBlockZ())];
+                }
+            };
         }
 
         private Mask mask(String input) {

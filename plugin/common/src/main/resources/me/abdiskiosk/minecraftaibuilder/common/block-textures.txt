@@ -1,0 +1,1314 @@
+# Made by TexturePack; do not edit. Block, mean colour, and its tiles in block-textures.png: top, side, front; x = crossed planes.
+acacia_button a85a32 0 0
+acacia_door a25b39 1 2
+acacia_door#top a75f3c 1 1
+acacia_fence a85a32 0 0
+acacia_fence_gate a85a32 0 0
+acacia_hanging_sign 99573f 3 3
+acacia_leaves 385115 4 4
+acacia_log 676056 5 6
+acacia_planks a85a32 0 0
+acacia_pressure_plate a85a32 0 0
+acacia_sapling 767517 7 7 x
+acacia_shelf 975434 8 8
+acacia_sign a55f39 9 9
+acacia_slab a85a32 0 0
+acacia_stairs a85a32 0 0
+acacia_trapdoor 9c5733 10 10
+acacia_wall_hanging_sign 99573f 3 3
+acacia_wall_sign a55f39 9 9
+acacia_wood 676056 6 6
+activator_rail 73574a 11 11
+air -
+allium 9e89b7 12 12 x
+amethyst_block 8561bf 13 13
+amethyst_cluster a37ecf 14 14 x
+ancient_debris 5f3f37 15 16
+andesite 888888 17 17
+andesite_slab 888888 17 17
+andesite_stairs 888888 17 17
+andesite_wall 888888 17 17
+anvil 8d8d8d 18 19
+attached_melon_stem c9c9c9 20 20 x
+attached_pumpkin_stem 9a9a9a 21 21 x
+azalea 5d752d 22 23 x
+azalea_leaves 4d6226 24 24
+azure_bluet a9cc7f 25 25 x
+bamboo 5d9013 26 26
+bamboo_block 7f9039 27 27
+bamboo_button c1ad50 28 28
+bamboo_door c7b254 29 30
+bamboo_door#top bfab51 29 29
+bamboo_fence ceba59 31 31
+bamboo_fence_gate ceb956 32 32
+bamboo_hanging_sign b7a659 33 33
+bamboo_mosaic beaa4e 34 34
+bamboo_mosaic_slab beaa4e 34 34
+bamboo_mosaic_stairs beaa4e 34 34
+bamboo_planks c1ad50 28 28
+bamboo_pressure_plate c1ad50 28 28
+bamboo_sapling 5c5923 35 35 x
+bamboo_shelf b3a248 36 36
+bamboo_sign d8c25e 37 37
+bamboo_slab c1ad50 28 28
+bamboo_stairs c1ad50 28 28
+bamboo_trapdoor c6b355 38 38
+bamboo_wall_hanging_sign b7a659 33 33
+bamboo_wall_sign d8c25e 37 37
+barrel 6b5132 39 40
+barrier d40000 41 41
+basalt 49484d 42 43
+beacon afd5db 44 44
+bedrock 989898 45 45
+bee_nest c4964d 46 47 48
+beehive 9d7e4b 49 50 51
+beetroots 418929 52 52 x
+bell bc942a 53 53
+big_dripleaf ffffff 54 55
+big_dripleaf_stem 5b732d 56 56
+birch_button c0af79 57 57
+birch_door d0c290 58 59
+birch_door#top dcd1b0 58 58
+birch_fence c0af79 57 57
+birch_fence_gate c0af79 57 57
+birch_hanging_sign ae9d6f 60 60
+birch_leaves 354422 61 61
+birch_log d8d7d2 62 63
+birch_planks c0af79 57 57
+birch_pressure_plate c0af79 57 57
+birch_sapling 7fa04f 64 64 x
+birch_shelf aa9666 65 65
+birch_sign cbbd89 66 66
+birch_slab c0af79 57 57
+birch_stairs c0af79 57 57
+birch_trapdoor cfc29d 67 67
+birch_wall_hanging_sign ae9d6f 60 60
+birch_wall_sign cbbd89 66 66
+birch_wood d8d7d2 63 63
+black_banner 141519 68 68
+black_bed 141519 68 68
+black_candle 262439 69 69
+black_candle_cake cb9779 70 71
+black_carpet 141519 68 68
+black_concrete 080a0f 72 72
+black_concrete_powder 191a1f 73 73
+black_concrete_slab 080a0f 72 72
+black_concrete_stairs 080a0f 72 72
+black_glazed_terracotta 431e20 74 74
+black_shulker_box 141519 68 68
+black_stained_glass 585858 75 75
+black_stained_glass_pane 585858 75 75
+black_terracotta 251610 76 76
+black_wall_banner 141519 68 68
+black_wool 141519 68 68
+black_wool_slab 141519 68 68
+black_wool_stairs 141519 68 68
+blackstone 2a2328 77 78
+blackstone_slab 2a2328 77 78
+blackstone_stairs 2a2328 77 78
+blackstone_wall 2a2328 78 78
+blast_furnace 6b6b6b 79 80 81
+blue_banner 35399d 82 82
+blue_bed 35399d 82 82
+blue_candle 394ca1 83 83
+blue_candle_cake cb9779 70 71
+blue_carpet 35399d 82 82
+blue_concrete 2c2e8f 84 84
+blue_concrete_powder 4649a6 85 85
+blue_concrete_slab 2c2e8f 84 84
+blue_concrete_stairs 2c2e8f 84 84
+blue_glazed_terracotta 2f408b 86 86
+blue_ice 74a7fc 87 87
+blue_orchid 2fa2a8 88 88 x
+blue_shulker_box 35399d 82 82
+blue_stained_glass 334cb2 89 89
+blue_stained_glass_pane 334cb2 89 89
+blue_terracotta 4a3b5b 90 90
+blue_wall_banner 35399d 82 82
+blue_wool 35399d 82 82
+blue_wool_slab 35399d 82 82
+blue_wool_stairs 35399d 82 82
+bone_block e5e1cf 91 92
+bookshelf 755e3b 93 94
+brain_coral c55498 95 95 x
+brain_coral_block cf5b9f 96 96
+brain_coral_fan ca5499 97 97
+brain_coral_wall_fan ca5499 98 98
+brewing_stand 7a6450 99 99
+brick_slab 966153 100 100
+brick_stairs 966153 100 100
+brick_wall 966153 100 100
+bricks 966153 100 100
+brown_banner 724728 101 101
+brown_bed 724728 101 101
+brown_candle 6f4629 102 102
+brown_candle_cake cb9779 70 71
+brown_carpet 724728 101 101
+brown_concrete 603b1f 103 103
+brown_concrete_powder 7d5435 104 104
+brown_concrete_slab 603b1f 103 103
+brown_concrete_stairs 603b1f 103 103
+brown_glazed_terracotta 776a55 105 105
+brown_mushroom 99745c 106 106 x
+brown_mushroom_block 956f51 107 107
+brown_shulker_box 724728 101 101
+brown_stained_glass 664c33 108 108
+brown_stained_glass_pane 664c33 108 108
+brown_terracotta 4d3323 109 109
+brown_wall_banner 724728 101 101
+brown_wool 724728 101 101
+brown_wool_slab 724728 101 101
+brown_wool_stairs 724728 101 101
+bubble_column b1b1b1 110 110
+bubble_coral a1179f 111 111 x
+bubble_coral_block a51aa2 112 112
+bubble_coral_fan a0209f 113 113
+bubble_coral_wall_fan a0209f 114 114
+budding_amethyst 8460ba 115 115
+bush 435829 116 116 x
+cactus 58822d 117 118
+cactus_flower d17887 119 119 x
+cake cb9779 70 71
+calcite dfe0dc 120 120
+calibrated_sculk_sensor 0a272f 121 122
+campfire 4f4a43 123 123
+candle e8c899 124 124
+candle_cake cb9779 70 71
+carrots 2c6e27 125 125 x
+cartography_table 432b14 126 127
+carved_pumpkin c37218 128 129 130
+cauldron 4a494a 131 132
+cave_air -
+cave_vines 5a6d28 133 133 x
+cave_vines_plant 586526 134 134 x
+chain_command_block 83a193 135 135 136
+cherry_button e2b2ac 137 137
+cherry_door e1b0a9 138 139
+cherry_door#top dfaaa4 138 138
+cherry_fence e2b2ac 137 137
+cherry_fence_gate e2b2ac 137 137
+cherry_hanging_sign ba8187 140 140
+cherry_leaves b28697 141 141
+cherry_log 36212c 142 142
+cherry_planks e2b2ac 137 137
+cherry_pressure_plate e2b2ac 137 137
+cherry_sapling a4758f 143 143 x
+cherry_shelf c77e7d 144 144
+cherry_sign cea7a3 145 145
+cherry_slab e2b2ac 137 137
+cherry_stairs e2b2ac 137 137
+cherry_trapdoor e2b2ac 146 146
+cherry_wall_hanging_sign ba8187 140 140
+cherry_wall_sign cea7a3 145 145
+cherry_wood 36212c 142 142
+chest a2824e 93 93
+chipped_anvil 8d8d8d 147 19
+chiseled_bookshelf af8d56 148 149
+chiseled_cinnabar 923736 150 150
+chiseled_copper b86449 151 151
+chiseled_deepslate 363636 152 152
+chiseled_nether_bricks 2d161b 153 153
+chiseled_polished_blackstone 353038 154 154
+chiseled_quartz_block e7e2da 155 156
+chiseled_red_sandstone b7601b 157 158
+chiseled_resin_bricks c85418 159 159
+chiseled_sandstone d8ca9b 160 161
+chiseled_stone_bricks 777677 162 162
+chiseled_sulfur bba95b 163 163
+chiseled_tuff 595e56 164 165
+chiseled_tuff_bricks 62675f 166 167
+chorus_flower 977897 168 168
+chorus_plant 5d395d 169 169
+cinnabar 97524e 170 170
+cinnabar_brick_slab 943735 171 171
+cinnabar_brick_stairs 943735 171 171
+cinnabar_brick_wall 943735 171 171
+cinnabar_bricks 943735 171 171
+cinnabar_slab 97524e 170 170
+cinnabar_stairs 97524e 170 170
+cinnabar_wall 97524e 170 170
+clay a0a6b3 172 172
+closed_eyeblossom 6c6265 173 173 x
+coal_block 100f0f 174 174
+coal_ore 696969 175 175
+coarse_dirt 77553b 176 176
+cobbled_deepslate 4d4d50 177 177
+cobbled_deepslate_slab 4d4d50 177 177
+cobbled_deepslate_stairs 4d4d50 177 177
+cobbled_deepslate_wall 4d4d50 177 177
+cobblestone 7f7f7f 178 178
+cobblestone_slab 7f7f7f 178 178
+cobblestone_stairs 7f7f7f 178 178
+cobblestone_wall 7f7f7f 178 178
+cobweb e4e9ea 179 179 x
+cocoa 85863e 180 180
+command_block b1856b 181 181 182
+comparator a6a19f 183 183
+composter 70461f 184 185
+conduit 9f8b71 186 186
+copper_bars 9b5037 187 187
+copper_block c06b4f 188 188
+copper_bulb 9c5639 189 189
+copper_chain 974f36 190 190
+copper_chest c06b4f 188 188
+copper_door b4674d 191 192
+copper_door#top c06d52 191 191
+copper_golem_statue c06b4f 188 188
+copper_grate bf6b4f 193 193
+copper_lantern 9f6d4d 194 194
+copper_ore 7c7d78 195 195
+copper_torch 756d49 196 196
+copper_trapdoor be6a4f 197 197
+copper_wall_torch 756d49 196 196
+cornflower 4f7992 198 198 x
+cracked_deepslate_bricks 404041 199 199
+cracked_deepslate_tiles 343434 200 200
+cracked_nether_bricks 281417 201 201
+cracked_polished_blackstone_bricks 2c252b 202 202
+cracked_stone_bricks 767576 203 203
+crafter 716c64 204 205
+crafting_table 816946 206 207
+creaking_heart 52443f 208 209
+creeper_head 513e32 210 210
+creeper_wall_head 513e32 210 210
+crimson_button 653046 211 211
+crimson_door 73374f 212 213
+crimson_door#top 72364f 212 212
+crimson_fence 653046 211 211
+crimson_fence_gate 653046 211 211
+crimson_fungus 8d2c1d 214 214 x
+crimson_hanging_sign 7a3a57 215 215
+crimson_hyphae 5d1a1e 216 216
+crimson_nylium 821f1f 217 218
+crimson_planks 653046 211 211
+crimson_pressure_plate 653046 211 211
+crimson_roots 7e0829 219 219 x
+crimson_shelf 7e3250 220 220
+crimson_sign 6f3349 221 221
+crimson_slab 653046 211 211
+crimson_stairs 653046 211 211
+crimson_stem 5d1a1e 222 216
+crimson_trapdoor 673248 223 223
+crimson_wall_hanging_sign 7a3a57 215 215
+crimson_wall_sign 6f3349 221 221
+crying_obsidian 200a3c 224 224
+cut_copper bf6a50 225 225
+cut_copper_slab bf6a50 225 225
+cut_copper_stairs bf6a50 225 225
+cut_red_sandstone bd651f 157 226
+cut_red_sandstone_slab bd651f 157 226
+cut_sandstone d9ce9f 160 227
+cut_sandstone_slab d9ce9f 160 227
+cyan_banner 158991 228 228
+cyan_bed 158991 228 228
+cyan_candle 117b7b 229 229
+cyan_candle_cake cb9779 70 71
+cyan_carpet 158991 228 228
+cyan_concrete 157788 230 230
+cyan_concrete_powder 24939d 231 231
+cyan_concrete_slab 157788 230 230
+cyan_concrete_stairs 157788 230 230
+cyan_glazed_terracotta 34767d 232 232
+cyan_shulker_box 158991 228 228
+cyan_stained_glass 4c7f99 233 233
+cyan_stained_glass_pane 4c7f99 233 233
+cyan_terracotta 565b5b 234 234
+cyan_wall_banner 158991 228 228
+cyan_wool 158991 228 228
+cyan_wool_slab 158991 228 228
+cyan_wool_stairs 158991 228 228
+damaged_anvil 8d8d8d 235 19
+dandelion 93ac2b 236 236 x
+dark_oak_button 422b14 237 237
+dark_oak_door 493117 238 239
+dark_oak_door#top 4c3319 238 238
+dark_oak_fence 422b14 237 237
+dark_oak_fence_gate 422b14 237 237
+dark_oak_hanging_sign 45392b 240 240
+dark_oak_leaves 385115 241 241
+dark_oak_log 3c2e1a 242 243
+dark_oak_planks 422b14 237 237
+dark_oak_pressure_plate 422b14 237 237
+dark_oak_sapling 3d5a1e 244 244 x
+dark_oak_shelf 3f311f 245 245
+dark_oak_sign 462e16 246 246
+dark_oak_slab 422b14 237 237
+dark_oak_stairs 422b14 237 237
+dark_oak_trapdoor 4b3117 247 247
+dark_oak_wall_hanging_sign 45392b 240 240
+dark_oak_wall_sign 462e16 246 246
+dark_oak_wood 3c2e1a 243 243
+dark_prismarine 335b4b 248 248
+dark_prismarine_slab 335b4b 248 248
+dark_prismarine_stairs 335b4b 248 248
+daylight_detector 423723 249 250
+dead_brain_coral 857d78 251 251 x
+dead_brain_coral_block 7c7572 252 252
+dead_brain_coral_fan 847d79 253 253
+dead_brain_coral_wall_fan 847d79 254 254
+dead_bubble_coral 847c78 255 255 x
+dead_bubble_coral_block 837b77 256 256
+dead_bubble_coral_fan 8c8682 257 257
+dead_bubble_coral_wall_fan 8c8682 258 258
+dead_bush 6b4e28 259 259 x
+dead_fire_coral 88807c 260 260 x
+dead_fire_coral_block 837b77 261 261
+dead_fire_coral_fan 7c7672 262 262
+dead_fire_coral_wall_fan 7c7672 263 263
+dead_horn_coral 8e8781 264 264 x
+dead_horn_coral_block 857e7a 265 265
+dead_horn_coral_fan 867d79 266 266
+dead_horn_coral_wall_fan 867d79 267 267
+dead_tube_coral 766f6b 268 268 x
+dead_tube_coral_block 827b77 269 269
+dead_tube_coral_fan 807a76 270 270
+dead_tube_coral_wall_fan 807a76 271 271
+decorated_pot 985e43 272 272
+deepslate 505052 273 274
+deepslate_brick_slab 464647 275 275
+deepslate_brick_stairs 464647 275 275
+deepslate_brick_wall 464647 275 275
+deepslate_bricks 464647 275 275
+deepslate_coal_ore 4a4a4c 276 276
+deepslate_copper_ore 5c5d59 277 277
+deepslate_diamond_ore 536a6a 278 278
+deepslate_emerald_ore 4e6857 279 279
+deepslate_gold_ore 73664e 280 280
+deepslate_iron_ore 6a635e 281 281
+deepslate_lapis_ore 4f5a73 282 282
+deepslate_redstone_ore 68494a 283 283
+deepslate_tile_slab 363637 284 284
+deepslate_tile_stairs 363637 284 284
+deepslate_tile_wall 363637 284 284
+deepslate_tiles 363637 284 284
+detector_rail 7b685a 285 285
+diamond_block 62ede4 286 286
+diamond_ore 798d8c 287 287
+diorite bcbcbc 288 288
+diorite_slab bcbcbc 288 288
+diorite_stairs bcbcbc 288 288
+diorite_wall bcbcbc 288 288
+dirt 866043 289 289
+dirt_path 947941 290 291
+dispenser 787878 292 293 294
+dragon_egg 0c090f 295 295
+dragon_head 513e32 210 210
+dragon_wall_head 513e32 210 210
+dried_ghast 9e8f8f 296 297
+dried_kelp_block 26301d 298 299
+dripstone_block 866b5c 300 300
+dropper 787878 292 293 301
+emerald_block 2acb57 302 302
+emerald_ore 6c8873 303 303
+enchanting_table 312e39 304 305
+end_gateway 0f0a18 306 306
+end_portal 0f0a18 306 306
+end_portal_frame 96a37a 307 308
+end_rod cfc6bb 309 309
+end_stone dbde9e 310 310
+end_stone_brick_slab dae0a2 311 311
+end_stone_brick_stairs dae0a2 311 311
+end_stone_brick_wall dae0a2 311 311
+end_stone_bricks dae0a2 311 311
+ender_chest 0f0a18 306 306
+exposed_chiseled_copper 9a7764 312 312
+exposed_copper a17d67 313 313
+exposed_copper_bars 866b59 314 314
+exposed_copper_bulb 876b59 315 315
+exposed_copper_chain 7e6553 316 316
+exposed_copper_chest a17d67 313 313
+exposed_copper_door 987664 317 318
+exposed_copper_door#top a47b6a 317 317
+exposed_copper_golem_statue a17d67 313 313
+exposed_copper_grate a17d68 319 319
+exposed_copper_lantern 95846a 320 320
+exposed_copper_trapdoor a17d68 321 321
+exposed_cut_copper 9a7965 322 322
+exposed_cut_copper_slab 9a7965 322 322
+exposed_cut_copper_stairs 9a7965 322 322
+exposed_lightning_rod 9f7867 323 323
+farmland 8f6646 324 289
+fern 465b2a 325 325 x
+fire d48e34 326 326
+fire_coral a6252e 327 327 x
+fire_coral_block a3232e 328 328
+fire_coral_fan 9e222d 329 329
+fire_coral_wall_fan 9e222d 330 330
+firefly_bush 57532b 331 331 x
+fletching_table ad9b6f 332 333
+flower_pot 7c4435 334 334
+flowering_azalea 6f7149 335 336 x
+flowering_azalea_leaves 586235 337 337
+frogspawn 6e5f56 338 338
+frosted_ice 8cb5fc 339 339
+furnace 787878 292 293 340
+gilded_blackstone 372a26 341 341
+glass b4d7e0 342 342
+glass_pane b4d7e0 342 342
+glow_item_frame c0af79 57 57
+glow_lichen 708279 343 343
+glowstone ab8354 344 344
+gold_block f6d03d 345 345
+gold_ore 91856a 346 346
+golden_dandelion 9f6625 347 347 x
+granite 956755 348 348
+granite_slab 956755 348 348
+granite_stairs 956755 348 348
+granite_wall 956755 348 348
+grass_block 719345 349 350
+gravel 837f7e 351 351
+gray_banner 3e4447 352 352
+gray_bed 3e4447 352 352
+gray_candle 505e60 353 353
+gray_candle_cake cb9779 70 71
+gray_carpet 3e4447 352 352
+gray_concrete 36393d 354 354
+gray_concrete_powder 4c5154 355 355
+gray_concrete_slab 36393d 354 354
+gray_concrete_stairs 36393d 354 354
+gray_glazed_terracotta 535a5d 356 356
+gray_shulker_box 3e4447 352 352
+gray_stained_glass 949494 357 357
+gray_stained_glass_pane 949494 357 357
+gray_terracotta 392a23 358 358
+gray_wall_banner 3e4447 352 352
+gray_wool 3e4447 352 352
+gray_wool_slab 3e4447 352 352
+gray_wool_stairs 3e4447 352 352
+green_banner 546d1b 359 359
+green_bed 546d1b 359 359
+green_candle 486014 360 360
+green_candle_cake cb9779 70 71
+green_carpet 546d1b 359 359
+green_concrete 495b24 361 361
+green_concrete_powder 61772c 362 362
+green_concrete_slab 495b24 361 361
+green_concrete_stairs 495b24 361 361
+green_glazed_terracotta 758e43 363 363
+green_shulker_box 546d1b 359 359
+green_stained_glass 667f33 364 364
+green_stained_glass_pane 667f33 364 364
+green_terracotta 4c532a 365 365
+green_wall_banner 546d1b 359 359
+green_wool 546d1b 359 359
+green_wool_slab 546d1b 359 359
+green_wool_stairs 546d1b 359 359
+grindstone c2c2c2 366 366
+hanging_roots a1735b 367 367 x
+hay_block a68826 368 369
+heavy_core 52565e 370 370
+heavy_weighted_pressure_plate dcdcdc 371 371
+honey_block fabc39 372 373
+honeycomb_block e5941d 374 374
+hopper 424144 375 376
+horn_coral d1ba3e 377 377 x
+horn_coral_block d8c742 378 378
+horn_coral_fan cdb73d 379 379
+horn_coral_wall_fan cdb73d 380 380
+ice 91b7fd 381 381
+infested_chiseled_stone_bricks 777677 162 162
+infested_cobblestone 7f7f7f 178 178
+infested_cracked_stone_bricks 767576 203 203
+infested_deepslate 505052 273 274
+infested_mossy_stone_bricks 737969 382 382
+infested_stone b9b9b9 383 383
+infested_stone_bricks 7a797a 384 384
+iron_bars 888b87 385 385
+iron_block dcdcdc 371 371
+iron_chain 33394a 386 386
+iron_door c3c2c2 387 388
+iron_door#top c2c1c1 387 387
+iron_ore 88817a 389 389
+iron_trapdoor cacaca 390 390
+item_frame c0af79 57 57
+jack_o_lantern c37218 128 129 391
+jigsaw 504551 392 393
+jukebox 583a28 394 395
+jungle_button a07350 396 396
+jungle_door 9e714e 397 398
+jungle_door#top a37754 397 397
+jungle_fence a07350 396 396
+jungle_fence_gate a07350 396 396
+jungle_hanging_sign 937650 399 399
+jungle_leaves 3d5715 400 400
+jungle_log 554319 401 402
+jungle_planks a07350 396 396
+jungle_pressure_plate a07350 396 396
+jungle_sapling 2f5110 403 403 x
+jungle_shelf 987747 404 404
+jungle_sign a07550 405 405
+jungle_slab a07350 396 396
+jungle_stairs a07350 396 396
+jungle_trapdoor 986e4d 406 406
+jungle_wall_hanging_sign 937650 399 399
+jungle_wall_sign a07550 405 405
+jungle_wood 554319 402 402
+kelp 578d2d 407 407 x
+kelp_plant 56822a 408 408 x
+ladder 7c6036 409 409
+lantern 6a5c54 410 410
+lapis_block 1e438c 411 411
+lapis_ore 6b758d 412 412
+large_amethyst_bud a17eca 413 413 x
+large_fern 4a602d 414 414 x
+lava d8681a 415 415
+lava_cauldron 4a494a 131 132
+leaf_litter 7f653d 416 416 x
+lectern 816437 417 418 418
+lever 7f7f7f 178 178
+light -
+light_blue_banner 3aafd9 419 419
+light_blue_bed 3aafd9 419 419
+light_blue_candle 2289c4 420 420
+light_blue_candle_cake cb9779 70 71
+light_blue_carpet 3aafd9 419 419
+light_blue_concrete 2389c6 421 421
+light_blue_concrete_powder 4ab4d5 422 422
+light_blue_concrete_slab 2389c6 421 421
+light_blue_concrete_stairs 2389c6 421 421
+light_blue_glazed_terracotta 5ea4d0 423 423
+light_blue_shulker_box 3aafd9 419 419
+light_blue_stained_glass 6699d8 424 424
+light_blue_stained_glass_pane 6699d8 424 424
+light_blue_terracotta 716c89 425 425
+light_blue_wall_banner 3aafd9 419 419
+light_blue_wool 3aafd9 419 419
+light_blue_wool_slab 3aafd9 419 419
+light_blue_wool_stairs 3aafd9 419 419
+light_gray_banner 8e8e86 426 426
+light_gray_bed 8e8e86 426 426
+light_gray_candle 767870 427 427
+light_gray_candle_cake cb9779 70 71
+light_gray_carpet 8e8e86 426 426
+light_gray_concrete 7d7d73 428 428
+light_gray_concrete_powder 9a9a94 429 429
+light_gray_concrete_slab 7d7d73 428 428
+light_gray_concrete_stairs 7d7d73 428 428
+light_gray_glazed_terracotta 90a6a7 430 430
+light_gray_shulker_box 8e8e86 426 426
+light_gray_stained_glass cbcbcb 431 431
+light_gray_stained_glass_pane cbcbcb 431 431
+light_gray_terracotta 876a61 432 432
+light_gray_wall_banner 8e8e86 426 426
+light_gray_wool 8e8e86 426 426
+light_gray_wool_slab 8e8e86 426 426
+light_gray_wool_stairs 8e8e86 426 426
+light_weighted_pressure_plate f6d03d 345 345
+lightning_rod c46f53 433 433
+lilac 897c7e 434 434 x
+lily_of_the_valley 7bae5f 435 435 x
+lily_pad 175f23 436 436
+lime_banner 70b919 437 437
+lime_bed 70b919 437 437
+lime_candle 62ab16 438 438
+lime_candle_cake cb9779 70 71
+lime_carpet 70b919 437 437
+lime_concrete 5ea818 439 439
+lime_concrete_powder 7dbd29 440 440
+lime_concrete_slab 5ea818 439 439
+lime_concrete_stairs 5ea818 439 439
+lime_glazed_terracotta a2c537 441 441
+lime_shulker_box 70b919 437 437
+lime_stained_glass 7fcc19 442 442
+lime_stained_glass_pane 7fcc19 442 442
+lime_terracotta 677534 443 443
+lime_wall_banner 70b919 437 437
+lime_wool 70b919 437 437
+lime_wool_slab 70b919 437 437
+lime_wool_stairs 70b919 437 437
+lodestone 77777b 444 445
+loom 916548 446 447 448
+magenta_banner bd44b3 449 449
+magenta_bed bd44b3 449 449
+magenta_candle a02d99 450 450
+magenta_candle_cake cb9779 70 71
+magenta_carpet bd44b3 449 449
+magenta_concrete a9309f 451 451
+magenta_concrete_powder c053b8 452 452
+magenta_concrete_slab a9309f 451 451
+magenta_concrete_stairs a9309f 451 451
+magenta_glazed_terracotta d064bf 453 453
+magenta_shulker_box bd44b3 449 449
+magenta_stained_glass b24cd8 454 454
+magenta_stained_glass_pane b24cd8 454 454
+magenta_terracotta 95586c 455 455
+magenta_wall_banner bd44b3 449 449
+magenta_wool bd44b3 449 449
+magenta_wool_slab bd44b3 449 449
+magenta_wool_stairs bd44b3 449 449
+magma_block 8d3e1e 456 456
+mangrove_button 753630 457 457
+mangrove_door 702f2e 458 459
+mangrove_door#top 70302e 458 458
+mangrove_fence 753630 457 457
+mangrove_fence_gate 753630 457 457
+mangrove_hanging_sign 6e3936 460 460
+mangrove_leaves 314512 461 461
+mangrove_log 534229 462 463
+mangrove_planks 753630 457 457
+mangrove_pressure_plate 753630 457 457
+mangrove_propagule 60ae53 464 464
+mangrove_roots 4b3b26 465 466
+mangrove_shelf 6a2a28 467 467
+mangrove_sign 753d32 468 468
+mangrove_slab 753630 457 457
+mangrove_stairs 753630 457 457
+mangrove_trapdoor 6e2e2a 469 469
+mangrove_wall_hanging_sign 6e3936 460 460
+mangrove_wall_sign 753d32 468 468
+mangrove_wood 534229 463 463
+medium_amethyst_bud 9e78c9 470 470 x
+melon 72921e 471 472
+melon_stem c9c9c9 20 20 x
+moss_block 596d2d 473 473
+moss_carpet 596d2d 473 473
+mossy_cobblestone 6e765e 474 474
+mossy_cobblestone_slab 6e765e 474 474
+mossy_cobblestone_stairs 6e765e 474 474
+mossy_cobblestone_wall 6e765e 474 474
+mossy_stone_brick_slab 737969 382 382
+mossy_stone_brick_stairs 737969 382 382
+mossy_stone_brick_wall 737969 382 382
+mossy_stone_bricks 737969 382 382
+moving_piston 6d6860 475 475
+mud 3c393c 476 476
+mud_brick_slab 89674f 477 477
+mud_brick_stairs 89674f 477 477
+mud_brick_wall 89674f 477 477
+mud_bricks 89674f 477 477
+muddy_mangrove_roots 443a30 478 479
+mushroom_stem cbc4b9 480 480
+mycelium 6f6265 481 482
+nether_brick_fence 2c151a 483 483
+nether_brick_slab 2c151a 483 483
+nether_brick_stairs 2c151a 483 483
+nether_brick_wall 2c151a 483 483
+nether_bricks 2c151a 483 483
+nether_gold_ore 73362a 484 484
+nether_portal 5b0dc1 485 485
+nether_quartz_ore 75413e 486 486
+nether_sprouts 139785 487 487 x
+nether_wart 751215 488 488 x
+nether_wart_block 720302 489 489
+netherite_block 423d3f 490 490
+netherrack 612626 491 491
+note_block 583a28 492 492
+oak_button a2824e 93 93
+oak_door 8a6c3e 493 494
+oak_door#top 8c6e42 493 493
+oak_fence a2824e 93 93
+oak_fence_gate a2824e 93 93
+oak_hanging_sign 9b8154 495 495
+oak_leaves 395216 496 496
+oak_log 6d5532 497 498
+oak_planks a2824e 93 93
+oak_pressure_plate a2824e 93 93
+oak_sapling 4d6a28 499 499 x
+oak_shelf 8a6d3f 500 500
+oak_sign a88953 501 501
+oak_slab a2824e 93 93
+oak_stairs a2824e 93 93
+oak_trapdoor 7c6338 502 502
+oak_wall_hanging_sign 9b8154 495 495
+oak_wall_sign a88953 501 501
+oak_wood 6d5532 498 498
+observer 464444 503 504 505
+obsidian 0f0a18 306 306
+ochre_froglight f5e9b5 506 507
+open_eyeblossom 857c7f 508 508 x
+orange_banner f07613 509 509
+orange_bed f07613 509 509
+orange_candle db6409 510 510
+orange_candle_cake cb9779 70 71
+orange_carpet f07613 509 509
+orange_concrete e06100 511 511
+orange_concrete_powder e3831f 512 512
+orange_concrete_slab e06100 511 511
+orange_concrete_stairs e06100 511 511
+orange_glazed_terracotta 9a935b 513 513
+orange_poplar_leaves 9d4813 514 514
+orange_shulker_box f07613 509 509
+orange_stained_glass d77f33 515 515
+orange_stained_glass_pane d77f33 515 515
+orange_terracotta a15325 516 516
+orange_tulip 5d8e1e 517 517 x
+orange_wall_banner f07613 509 509
+orange_wool f07613 509 509
+orange_wool_slab f07613 509 509
+orange_wool_stairs f07613 509 509
+oxeye_daisy b3ca8f 518 518 x
+oxidized_chiseled_copper 53a184 519 519
+oxidized_copper 52a284 520 520
+oxidized_copper_bars 407a64 521 521
+oxidized_copper_bulb 46846d 522 522
+oxidized_copper_chain 3d7663 523 523
+oxidized_copper_chest 52a284 520 520
+oxidized_copper_door 4f997f 524 525
+oxidized_copper_door#top 52a084 524 524
+oxidized_copper_golem_statue 52a284 520 520
+oxidized_copper_grate 52a183 526 526
+oxidized_copper_lantern 4f8c70 527 527
+oxidized_copper_trapdoor 53a184 528 528
+oxidized_cut_copper 4f997e 529 529
+oxidized_cut_copper_slab 4f997e 529 529
+oxidized_cut_copper_stairs 4f997e 529 529
+oxidized_lightning_rod 4f9a7f 530 530
+packed_ice 8db4fa 531 531
+packed_mud 8e6a4f 532 532
+pale_hanging_moss 626761 533 533 x
+pale_moss_block 6a7068 534 534
+pale_moss_carpet 6a7068 534 534
+pale_oak_button e3d9d8 535 535
+pale_oak_door c7bebd 536 537
+pale_oak_door#top d8d0ce 536 536
+pale_oak_fence e3d9d8 535 535
+pale_oak_fence_gate e3d9d8 535 535
+pale_oak_hanging_sign cec7c9 538 538
+pale_oak_leaves 5d615c 539 539
+pale_oak_log 574d4b 540 541
+pale_oak_planks e3d9d8 535 535
+pale_oak_pressure_plate e3d9d8 535 535
+pale_oak_sapling 6d6963 542 542 x
+pale_oak_shelf ded3d2 543 543
+pale_oak_sign d6cdcb 544 544
+pale_oak_slab e3d9d8 535 535
+pale_oak_stairs e3d9d8 535 535
+pale_oak_trapdoor e5dcda 545 545
+pale_oak_wall_hanging_sign cec7c9 538 538
+pale_oak_wall_sign d6cdcb 544 544
+pale_oak_wood 574d4b 541 541
+pearlescent_froglight ebe0e4 546 547
+peony 56655d 548 548 x
+petrified_oak_slab a2824e 93 93
+piglin_head 513e32 210 210
+piglin_wall_head 513e32 210 210
+pink_banner ed8dac 549 549
+pink_bed ed8dac 549 549
+pink_candle d0658e 550 550
+pink_candle_cake cb9779 70 71
+pink_carpet ed8dac 549 549
+pink_concrete d5658e 551 551
+pink_concrete_powder e499b5 552 552
+pink_concrete_slab d5658e 551 551
+pink_concrete_stairs d5658e 551 551
+pink_glazed_terracotta eb9ab5 553 553
+pink_petals f6b4da 554 554 x
+pink_shulker_box ed8dac 549 549
+pink_stained_glass f17fa5 555 555
+pink_stained_glass_pane f17fa5 555 555
+pink_terracotta a14e4e 556 556
+pink_tulip 639d4e 557 557 x
+pink_wall_banner ed8dac 549 549
+pink_wool ed8dac 549 549
+pink_wool_slab ed8dac 549 549
+pink_wool_stairs ed8dac 549 549
+piston 6d6860 475 475
+piston_head 6d6860 475 475
+pitcher_crop c1a567 558 558 x
+pitcher_plant 687e5d 559 559 x
+player_head 513e32 210 210
+player_wall_head 513e32 210 210
+podzol 5b3f18 560 561
+pointed_dripstone 816659 562 562 x
+polished_andesite 848685 563 563
+polished_andesite_slab 848685 563 563
+polished_andesite_stairs 848685 563 563
+polished_basalt 58585b 564 565
+polished_blackstone 353038 566 566
+polished_blackstone_brick_slab 302a31 567 567
+polished_blackstone_brick_stairs 302a31 567 567
+polished_blackstone_brick_wall 302a31 567 567
+polished_blackstone_bricks 302a31 567 567
+polished_blackstone_button 353038 566 566
+polished_blackstone_pressure_plate 353038 566 566
+polished_blackstone_slab 353038 566 566
+polished_blackstone_stairs 353038 566 566
+polished_blackstone_wall 353038 566 566
+polished_cinnabar 983937 568 568
+polished_cinnabar_slab 983937 568 568
+polished_cinnabar_stairs 983937 568 568
+polished_cinnabar_wall 983937 568 568
+polished_deepslate 484849 569 569
+polished_deepslate_slab 484849 569 569
+polished_deepslate_stairs 484849 569 569
+polished_deepslate_wall 484849 569 569
+polished_diorite c0c1c2 570 570
+polished_diorite_slab c0c1c2 570 570
+polished_diorite_stairs c0c1c2 570 570
+polished_granite 9a6a59 571 571
+polished_granite_slab 9a6a59 571 571
+polished_granite_stairs 9a6a59 571 571
+polished_sulfur bcaa5b 572 572
+polished_sulfur_slab bcaa5b 572 572
+polished_sulfur_stairs bcaa5b 572 572
+polished_sulfur_wall bcaa5b 572 572
+polished_tuff 616863 573 573
+polished_tuff_slab 616863 573 573
+polished_tuff_stairs 616863 573 573
+polished_tuff_wall 616863 573 573
+poplar_button 95897f 574 574
+poplar_door 93877d 575 576
+poplar_door#top 978b80 575 575
+poplar_fence 95897f 574 574
+poplar_fence_gate 95897f 574 574
+poplar_hanging_sign 8f877f 577 577
+poplar_log 4f3c2a 578 579
+poplar_planks 95897f 574 574
+poplar_pressure_plate 95897f 574 574
+poplar_sapling 8f4f25 580 580 x
+poplar_shelf 90837a 581 581
+poplar_sign 938679 582 582
+poplar_slab 95897f 574 574
+poplar_stairs 95897f 574 574
+poplar_trapdoor 94887e 583 583
+poplar_wall_hanging_sign 8f877f 577 577
+poplar_wall_sign 938679 582 582
+poplar_wood 4f3c2a 579 579
+poppy 804025 584 584 x
+potatoes 3a8128 585 585 x
+potent_sulfur d3d061 586 586
+potted_acacia_sapling 767517 7 7 x
+potted_allium 9e89b7 12 12 x
+potted_azalea_bush 5f772e 587 588 x
+potted_azure_bluet a9cc7f 25 25 x
+potted_bamboo 7c4435 334 334
+potted_birch_sapling 7fa04f 64 64 x
+potted_blue_orchid 2fa2a8 88 88 x
+potted_brown_mushroom 99745c 106 106 x
+potted_cactus 7c4435 334 334
+potted_cherry_sapling a4758f 143 143 x
+potted_closed_eyeblossom 6c6265 173 173 x
+potted_cornflower 4f7992 198 198 x
+potted_crimson_fungus 8d2c1d 214 214 x
+potted_crimson_roots 7f0829 589 589 x
+potted_dandelion 93ac2b 236 236 x
+potted_dark_oak_sapling 3d5a1e 244 244 x
+potted_dead_bush 6b4e28 259 259 x
+potted_fern 465b2a 325 325 x
+potted_flowering_azalea_bush 6d7145 590 591 x
+potted_golden_dandelion 9f6625 347 347 x
+potted_jungle_sapling 2f5110 403 403 x
+potted_lily_of_the_valley 7bae5f 435 435 x
+potted_mangrove_propagule 7c4435 334 334
+potted_oak_sapling 4d6a28 499 499 x
+potted_open_eyeblossom 857c7f 508 508 x
+potted_orange_tulip 5d8e1e 517 517 x
+potted_oxeye_daisy b3ca8f 518 518 x
+potted_pale_oak_sapling 6d6963 542 542 x
+potted_pink_tulip 639d4e 557 557 x
+potted_poplar_sapling 8f4f25 580 580 x
+potted_poppy 804025 584 584 x
+potted_red_mushroom d84b43 592 592 x
+potted_red_tulip 598020 593 593 x
+potted_spruce_sapling 2c3c24 594 594 x
+potted_torchflower 64654d 595 595 x
+potted_warped_fungus 4a6d57 596 596 x
+potted_warped_roots 14887b 597 597 x
+potted_white_tulip 5da447 598 598 x
+potted_wither_rose 292c17 599 599 x
+powder_snow f8fdfd 600 600
+powder_snow_cauldron 4a494a 131 132
+powered_rail 896d4a 601 601
+prismarine 62a291 602 602
+prismarine_brick_slab 63ab9e 603 603
+prismarine_brick_stairs 63ab9e 603 603
+prismarine_bricks 63ab9e 603 603
+prismarine_slab 62a291 602 602
+prismarine_stairs 62a291 602 602
+prismarine_wall 62a291 602 602
+pumpkin c37218 128 129
+pumpkin_stem 9a9a9a 21 21 x
+purple_banner 792aac 604 604
+purple_bed 792aac 604 604
+purple_candle 69229f 605 605
+purple_candle_cake cb9779 70 71
+purple_carpet 792aac 604 604
+purple_concrete 641f9c 606 606
+purple_concrete_powder 8337b1 607 607
+purple_concrete_slab 641f9c 606 606
+purple_concrete_stairs 641f9c 606 606
+purple_glazed_terracotta 6d2f98 608 608
+purple_shulker_box 792aac 604 604
+purple_stained_glass 7f3fb2 609 609
+purple_stained_glass_pane 7f3fb2 609 609
+purple_terracotta 764656 610 610
+purple_wall_banner 792aac 604 604
+purple_wool 792aac 604 604
+purple_wool_slab 792aac 604 604
+purple_wool_stairs 792aac 604 604
+purpur_block a97da9 611 611
+purpur_pillar ab81ab 612 613
+purpur_slab a97da9 611 611
+purpur_stairs a97da9 611 611
+quartz_block ebe5de 614 614
+quartz_bricks eae5dd 615 615
+quartz_pillar ebe6e0 616 617
+quartz_slab ebe5de 614 614
+quartz_stairs ebe5de 614 614
+rail 7d6f58 618 618
+raw_copper_block 9a694f 619 619
+raw_gold_block dda92e 620 620
+raw_iron_block a6876b 621 621
+red_banner a02722 622 622
+red_bed a02722 622 622
+red_candle 992624 623 623
+red_candle_cake cb9779 70 71
+red_carpet a02722 622 622
+red_concrete 8e2020 624 624
+red_concrete_powder a83632 625 625
+red_concrete_slab 8e2020 624 624
+red_concrete_stairs 8e2020 624 624
+red_glazed_terracotta b53b35 626 626
+red_mushroom d84b43 592 592 x
+red_mushroom_block c82e2d 627 627
+red_nether_brick_slab 450709 628 628
+red_nether_brick_stairs 450709 628 628
+red_nether_brick_wall 450709 628 628
+red_nether_bricks 450709 628 628
+red_poplar_leaves 812521 629 629
+red_sand be6621 630 630
+red_sandstone ba631d 157 631
+red_sandstone_slab ba631d 157 631
+red_sandstone_stairs ba631d 157 631
+red_sandstone_wall ba631d 631 631
+red_shrub 792315 632 632 x
+red_shulker_box a02722 622 622
+red_stained_glass 993333 633 633
+red_stained_glass_pane 993333 633 633
+red_terracotta 8f3d2e 634 634
+red_tulip 598020 593 593 x
+red_wall_banner a02722 622 622
+red_wool a02722 622 622
+red_wool_slab a02722 622 622
+red_wool_stairs a02722 622 622
+redstone_block af1805 635 635
+redstone_lamp 5f361e 636 636
+redstone_ore 8c6d6d 637 637
+redstone_torch b63b2c 638 638
+redstone_wall_torch b63b2c 638 638
+redstone_wire f7f7f7 639 639
+reinforced_deepslate 666d64 640 641
+repeater a09d9c 642 642
+repeating_command_block 806eaa 643 643 644
+resin_block d96319 645 645
+resin_brick_slab cd5818 646 646
+resin_brick_stairs cd5818 646 646
+resin_brick_wall cd5818 646 646
+resin_bricks cd5818 646 646
+resin_clump df6f1b 647 647
+respawn_anchor 27173e 648 649
+rooted_dirt 90674c 650 650
+rose_bush 615325 651 651 x
+sand dbcfa3 652 652
+sandstone d8cb9b 160 653
+sandstone_slab d8cb9b 160 653
+sandstone_stairs d8cb9b 160 653
+sandstone_wall d8cb9b 653 653
+scaffolding c0aa4e 654 655
+sculk 0d1b21 656 656
+sculk_catalyst 4c5d5a 657 658
+sculk_sensor 0a272f 659 122
+sculk_shrieker 4b655f 660 661
+sculk_vein 07313a 662 662
+sea_lantern acc8be 663 663
+sea_pickle 5a6127 664 664
+seagrass 337e08 665 665
+shelf_mushroom cd9759 666 666
+short_dry_grass bb9e6c 667 667 x
+short_grass 526b32 668 668 x
+shroomlight f09246 669 669
+shulker_box -
+skeleton_skull 513e32 210 210
+skeleton_wall_skull 513e32 210 210
+slime_block 6fc05b 670 670
+small_amethyst_bud 8363c0 671 671 x
+small_dripleaf 5b732d 672 672 x
+smithing_table 382526 673 674
+smoker 665b4b 675 676 677
+smooth_basalt 48484e 678 678
+smooth_quartz ece6df 679 679
+smooth_quartz_slab ece6df 679 679
+smooth_quartz_stairs ece6df 679 679
+smooth_red_sandstone b5611f 157 157
+smooth_red_sandstone_slab b5611f 157 157
+smooth_red_sandstone_stairs b5611f 157 157
+smooth_sandstone dfd6aa 160 160
+smooth_sandstone_slab dfd6aa 160 160
+smooth_sandstone_stairs dfd6aa 160 160
+smooth_stone cecece 680 680
+smooth_stone_slab d3d3d3 680 681
+sniffer_egg -
+snow f9fefe 682 682
+snow_block f9fefe 682 682
+soul_campfire 4f4a43 123 123
+soul_fire 38ccd0 683 683
+soul_lantern 466272 684 684
+soul_sand 513e32 210 210
+soul_soil 4b392e 685 685
+soul_torch 6d7359 686 686
+soul_wall_torch 6d7359 686 686
+spawner 242e3e 687 687
+sponge c3c04a 688 688
+spore_blossom ce609e 689 689
+spruce_button 725430 690 690
+spruce_door 695030 691 692
+spruce_door#top 6a5030 691 691
+spruce_fence 725430 690 690
+spruce_fence_gate 725430 690 690
+spruce_hanging_sign 6b563a 693 693
+spruce_leaves 385a38 694 694
+spruce_log 3a2510 695 696
+spruce_planks 725430 690 690
+spruce_pressure_plate 725430 690 690
+spruce_sapling 2c3c24 594 594 x
+spruce_shelf 665230 697 697
+spruce_sign 71532f 698 698
+spruce_slab 725430 690 690
+spruce_stairs 725430 690 690
+spruce_trapdoor 674f2f 699 699
+spruce_wall_hanging_sign 6b563a 693 693
+spruce_wall_sign 71532f 698 698
+spruce_wood 3a2510 696 696
+sticky_piston 6d6860 475 475
+stone b9b9b9 383 383
+stone_brick_slab 7a797a 384 384
+stone_brick_stairs 7a797a 384 384
+stone_brick_wall 7a797a 384 384
+stone_bricks 7a797a 384 384
+stone_button b9b9b9 383 383
+stone_pressure_plate b9b9b9 383 383
+stone_slab b9b9b9 383 383
+stone_stairs b9b9b9 383 383
+stonecutter 6a5a4e 700 701
+straw_bed -
+stripped_acacia_log ae5c3b 702 703
+stripped_acacia_wood ae5c3b 703 703
+stripped_bamboo_block c1ad50 704 704
+stripped_birch_log c4b076 705 706
+stripped_birch_wood c4b076 706 706
+stripped_cherry_log d79194 707 707
+stripped_cherry_wood d79194 707 707
+stripped_crimson_hyphae 89395a 708 708
+stripped_crimson_stem 89395a 709 708
+stripped_dark_oak_log 483824 710 711
+stripped_dark_oak_wood 483824 711 711
+stripped_jungle_log ab8454 712 713
+stripped_jungle_wood ab8454 713 713
+stripped_mangrove_log 77362f 714 715
+stripped_mangrove_wood 77362f 715 715
+stripped_oak_log b19056 716 717
+stripped_oak_wood b19056 717 717
+stripped_pale_oak_log f5eeec 718 719
+stripped_pale_oak_wood f5eeec 719 719
+stripped_poplar_log a4988b 720 721
+stripped_poplar_wood a4988b 721 721
+stripped_spruce_log 735934 722 723
+stripped_spruce_wood 735934 723 723
+stripped_warped_hyphae 399693 724 724
+stripped_warped_stem 399693 725 724
+structure_block 443945 726 726
+structure_void 18565d 727 727
+sugar_cane 538e22 728 728 x
+sulfur bdaf65 729 729
+sulfur_brick_slab baa75b 730 730
+sulfur_brick_stairs baa75b 730 730
+sulfur_brick_wall baa75b 730 730
+sulfur_bricks baa75b 730 730
+sulfur_slab bdaf65 729 729
+sulfur_spike b6a95e 731 731 x
+sulfur_stairs bdaf65 729 729
+sulfur_wall bdaf65 729 729
+sunflower 38871e 732 732 x
+suspicious_gravel 817d7c 733 733
+suspicious_sand d9cc9f 734 734
+sweet_berry_bush 2a5938 735 735 x
+tall_dry_grass c4ab7a 736 736 x
+tall_grass 485e2c 737 737 x
+tall_seagrass 2d7605 738 738
+target e5b0a8 739 740
+terracotta 985e43 272 272
+test_block 83bf75 741 741
+test_instance_block 7f7877 742 742
+tinted_glass 2c262e 743 743
+tnt b65854 744 745
+torch 8a713f 746 746
+torchflower 64654d 595 595 x
+torchflower_crop 1c6143 747 747 x
+trapped_chest a2824e 93 93
+trial_spawner 2f4353 748 749
+tripwire bbbbbb 750 750
+tripwire_hook a2824e 93 93
+tube_coral 2f53c5 751 751 x
+tube_coral_block 3157ce 752 752
+tube_coral_fan 325bd0 753 753
+tube_coral_wall_fan 325bd0 754 754
+tuff 6c6d66 755 755
+tuff_brick_slab 62665f 756 756
+tuff_brick_stairs 62665f 756 756
+tuff_brick_wall 62665f 756 756
+tuff_bricks 62665f 756 756
+tuff_slab 6c6d66 755 755
+tuff_stairs 6c6d66 755 755
+tuff_wall 6c6d66 755 755
+turtle_egg e4e2bf 757 757
+twisting_vines 148f7c 758 758 x
+twisting_vines_plant 14877a 759 759 x
+vault 37454a 760 761 762
+verdant_froglight d3ead0 763 764
+vine 527720 765 765
+void_air -
+wall_torch 8a713f 746 746
+warped_button 2b6863 766 766
+warped_door 2b7670 767 768
+warped_door#top 2c7e78 767 767
+warped_fence 2b6863 766 766
+warped_fence_gate 2b6863 766 766
+warped_fungus 4a6d57 596 596 x
+warped_hanging_sign 378685 769 769
+warped_hyphae 393b4d 770 770
+warped_nylium 2b7265 771 772
+warped_planks 2b6863 766 766
+warped_pressure_plate 2b6863 766 766
+warped_roots 148a7c 773 773 x
+warped_shelf 318880 774 774
+warped_sign 2f6f6c 775 775
+warped_slab 2b6863 766 766
+warped_stairs 2b6863 766 766
+warped_stem 393b4d 776 770
+warped_trapdoor 2f776f 777 777
+warped_wall_hanging_sign 378685 769 769
+warped_wall_sign 2f6f6c 775 775
+warped_wart_block 167779 778 778
+water 2a519d 779 779
+water_cauldron 4a494a 131 132
+waxed_chiseled_copper b86449 151 151
+waxed_copper_bars 9b5037 187 187
+waxed_copper_block c06b4f 188 188
+waxed_copper_bulb 9c5639 189 189
+waxed_copper_chain 974f36 190 190
+waxed_copper_chest c06b4f 188 188
+waxed_copper_door b4674d 191 192
+waxed_copper_door#top c06d52 191 191
+waxed_copper_golem_statue c06b4f 188 188
+waxed_copper_grate bf6b4f 193 193
+waxed_copper_lantern 9f6d4d 194 194
+waxed_copper_trapdoor be6a4f 197 197
+waxed_cut_copper bf6a50 225 225
+waxed_cut_copper_slab bf6a50 225 225
+waxed_cut_copper_stairs bf6a50 225 225
+waxed_exposed_chiseled_copper 9a7764 312 312
+waxed_exposed_copper a17d67 313 313
+waxed_exposed_copper_bars 866b59 314 314
+waxed_exposed_copper_bulb 876b59 315 315
+waxed_exposed_copper_chain 7e6553 316 316
+waxed_exposed_copper_chest a17d67 313 313
+waxed_exposed_copper_door 987664 317 318
+waxed_exposed_copper_door#top a47b6a 317 317
+waxed_exposed_copper_golem_statue a17d67 313 313
+waxed_exposed_copper_grate a17d68 319 319
+waxed_exposed_copper_lantern 95846a 320 320
+waxed_exposed_copper_trapdoor a17d68 321 321
+waxed_exposed_cut_copper 9a7965 322 322
+waxed_exposed_cut_copper_slab 9a7965 322 322
+waxed_exposed_cut_copper_stairs 9a7965 322 322
+waxed_exposed_lightning_rod 9f7867 323 323
+waxed_lightning_rod c46f53 433 433
+waxed_oxidized_chiseled_copper 53a184 519 519
+waxed_oxidized_copper 52a284 520 520
+waxed_oxidized_copper_bars 407a64 521 521
+waxed_oxidized_copper_bulb 46846d 522 522
+waxed_oxidized_copper_chain 3d7663 523 523
+waxed_oxidized_copper_chest 52a284 520 520
+waxed_oxidized_copper_door 4f997f 524 525
+waxed_oxidized_copper_door#top 52a084 524 524
+waxed_oxidized_copper_golem_statue 52a284 520 520
+waxed_oxidized_copper_grate 52a183 526 526
+waxed_oxidized_copper_lantern 4f8c70 527 527
+waxed_oxidized_copper_trapdoor 53a184 528 528
+waxed_oxidized_cut_copper 4f997e 529 529
+waxed_oxidized_cut_copper_slab 4f997e 529 529
+waxed_oxidized_cut_copper_stairs 4f997e 529 529
+waxed_oxidized_lightning_rod 4f9a7f 530 530
+waxed_weathered_chiseled_copper 68966f 780 780
+waxed_weathered_copper 6c996e 781 781
+waxed_weathered_copper_bars 547b5e 782 782
+waxed_weathered_copper_bulb 5c7e63 783 783
+waxed_weathered_copper_chain 486c5b 784 784
+waxed_weathered_copper_chest 6c996e 781 781
+waxed_weathered_copper_door 6b8f65 785 786
+waxed_weathered_copper_door#top 6e966d 785 785
+waxed_weathered_copper_golem_statue 6c996e 781 781
+waxed_weathered_copper_grate 6a986e 787 787
+waxed_weathered_copper_lantern 618765 788 788
+waxed_weathered_copper_trapdoor 6c996e 789 789
+waxed_weathered_cut_copper 6d916b 790 790
+waxed_weathered_cut_copper_slab 6d916b 790 790
+waxed_weathered_cut_copper_stairs 6d916b 790 790
+waxed_weathered_lightning_rod 618e69 791 791
+weathered_chiseled_copper 68966f 780 780
+weathered_copper 6c996e 781 781
+weathered_copper_bars 547b5e 782 782
+weathered_copper_bulb 5c7e63 783 783
+weathered_copper_chain 486c5b 784 784
+weathered_copper_chest 6c996e 781 781
+weathered_copper_door 6b8f65 785 786
+weathered_copper_door#top 6e966d 785 785
+weathered_copper_golem_statue 6c996e 781 781
+weathered_copper_grate 6a986e 787 787
+weathered_copper_lantern 618765 788 788
+weathered_copper_trapdoor 6c996e 789 789
+weathered_cut_copper 6d916b 790 790
+weathered_cut_copper_slab 6d916b 790 790
+weathered_cut_copper_stairs 6d916b 790 790
+weathered_lightning_rod 618e69 791 791
+weeping_vines 680200 792 792 x
+weeping_vines_plant 84100c 793 793 x
+wet_sponge abb546 794 794
+wheat 087f0f 795 795 x
+white_banner e9ecec 796 796
+white_bed e9ecec 796 796
+white_candle d2d8d9 797 797
+white_candle_cake cb9779 70 71
+white_carpet e9ecec 796 796
+white_concrete cfd5d6 798 798
+white_concrete_powder e1e3e3 799 799
+white_concrete_slab cfd5d6 798 798
+white_concrete_stairs cfd5d6 798 798
+white_glazed_terracotta bcd4ca 800 800
+white_shulker_box e9ecec 796 796
+white_stained_glass fdfdfd 801 801
+white_stained_glass_pane fdfdfd 801 801
+white_terracotta d1b2a1 802 802
+white_tulip 5da447 598 598 x
+white_wall_banner e9ecec 796 796
+white_wool e9ecec 796 796
+white_wool_slab e9ecec 796 796
+white_wool_stairs e9ecec 796 796
+wildflowers edd575 803 803 x
+wither_rose 292c17 599 599 x
+wither_skeleton_skull 513e32 210 210
+wither_skeleton_wall_skull 513e32 210 210
+yellow_banner f8c527 804 804
+yellow_bed f8c527 804 804
+yellow_candle d1a432 805 805
+yellow_candle_cake cb9779 70 71
+yellow_carpet f8c527 804 804
+yellow_concrete f0af15 806 806
+yellow_concrete_powder e8c736 807 807
+yellow_concrete_slab f0af15 806 806
+yellow_concrete_stairs f0af15 806 806
+yellow_glazed_terracotta eac058 808 808
+yellow_poplar_leaves b36f21 809 809
+yellow_shulker_box f8c527 804 804
+yellow_stained_glass e4e433 810 810
+yellow_stained_glass_pane e4e433 810 810
+yellow_terracotta ba8523 811 811
+yellow_wall_banner f8c527 804 804
+yellow_wool f8c527 804 804
+yellow_wool_slab f8c527 804 804
+yellow_wool_stairs f8c527 804 804
+zombie_head 513e32 210 210
+zombie_wall_head 513e32 210 210
+chain 33394a 386 386
+grass 526b32 668 668 x
+grass_path 947941 290 291

@@ -34,11 +34,15 @@ public final class Args {
     /** Blocks a library paste left out because this server lacks them; one set for a call and all its batch ops. */
     private final Set<String> skipped;
 
+    /** What ops have to say about what they made, such as a building's floor levels; one list for a call. */
+    private final JsonArray made;
+
     public Args(JsonObject json, BuildService.Caller caller, BuildService service) {
-        this(json, caller, service, null, new java.util.LinkedHashSet<>());
+        this(json, caller, service, null, new java.util.LinkedHashSet<>(), new JsonArray());
     }
 
-    private Args(JsonObject json, BuildService.Caller caller, BuildService service, Vec3 offset, Set<String> skipped) {
+    private Args(JsonObject json, BuildService.Caller caller, BuildService service, Vec3 offset, Set<String> skipped, JsonArray made) {
+        this.made = made;
         this.json = json == null ? new JsonObject() : json;
         this.caller = caller;
         this.service = service;
@@ -58,11 +62,15 @@ public final class Args {
 
     /** Arguments of one batch op; with an {@code origin}, its plain-number coordinates count from there. */
     public Args with(JsonObject other, Vec3 origin) {
-        return new Args(other, caller, service, origin, skipped);
+        return new Args(other, caller, service, origin, skipped, made);
     }
 
     public Set<String> skipped() {
         return skipped;
+    }
+
+    public JsonArray made() {
+        return made;
     }
 
     public JsonObject json() {

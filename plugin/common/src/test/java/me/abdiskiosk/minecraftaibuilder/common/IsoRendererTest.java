@@ -11,6 +11,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class IsoRendererTest {
 
+    /** Most tests look for a block's one colour. */
+    @org.junit.jupiter.api.BeforeAll
+    static void flat() {
+        IsoRenderer.textures = false;
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void textured() {
+        IsoRenderer.textures = true;
+    }
+
     @Test
     void rendersPng() throws Exception {
         System.setProperty("java.awt.headless", "true");
@@ -71,7 +82,7 @@ class IsoRendererTest {
         assertEquals(-1, BlockColors.rgb("cave_air"));
         assertEquals(BlockColors.rgb("stone_brick_wall"), BlockColors.rgb("stone_bricks"));
         assertNotEquals(BlockColors.rgb("bricks"), BlockColors.rgb("stone_bricks"));
-        assertEquals(BlockColors.rgb("light_blue_wool"), BlockColors.rgb("light_blue_concrete"));
+        assertNotEquals(BlockColors.rgb("spruce_log"), BlockColors.rgb("spruce_planks"));
     }
 
     private static final int BACKGROUND = 0x1E2228;

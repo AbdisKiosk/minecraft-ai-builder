@@ -248,7 +248,10 @@ public final class RegionLint {
             int highFront = g.at(i, f.x(), 1, f.z());
             int lowFront = g.at(i, f.x(), -1, f.z());
             if (highBack < 0 || highFront < 0 || lowFront < 0) continue;
-            if (!g.air(highBack) && g.air(highFront) && !g.air(lowFront)) out.add(i);
+            // A slope goes on in blocks, slabs or stairs; a plate or a pot on the table behind a chair is none.
+            Traits back = g.cells[highBack];
+            boolean rises = back.solid || back.type.endsWith("_stairs") || back.type.endsWith("_slab");
+            if (rises && g.air(highFront) && !g.air(lowFront)) out.add(i);
         }
         return out;
     }

@@ -312,9 +312,10 @@ public final class BuildService {
     /**
      * The ops of a call and the pieces they were split into, so a failure can name the op it came from.
      *
-     * @param lights light ops, which run after every piece because they read what the pieces built
+     * @param late   ops that plan from what the pieces built; they run after every piece
+     * @param lights light ops, which run last because they light what all the others built
      */
-    private record Plan(List<Op> ops, List<Op> pieces, int[] owner, List<Op.Light> lights) {
+    private record Plan(List<Op> ops, List<Op> pieces, int[] owner, List<Op.Late> late, List<Op.Light> lights) {
         RuntimeException explain(Throwable failure, int piece) {
             if (failure instanceof OutOfMemoryError) {
                 return new EditException("the server ran out of memory during this edit and it was stopped; what was"
@@ -632,6 +633,7 @@ public final class BuildService {
         List<String> warnings = validate(caller, ops, !options.fromPanel());
         List<Op> pieces = new ArrayList<>();
         List<Integer> owners = new ArrayList<>();
+        List<Op.Late> late = new ArrayList<>();
         List<Op.Light> lights = new ArrayList<>();
         long total = 0;
         Box bounds = null;
@@ -642,13 +644,17 @@ public final class BuildService {
                 lights.add(light);
                 continue;
             }
+            if (ops.get(i) instanceof Op.Late planned) {
+                late.add(planned);
+                continue;
+            }
             for (Op piece : ops.get(i).split(config.blocksPerTick())) {
                 pieces.add(piece);
                 owners.add(i);
                 total += piece.volume();
             }
         }
-        Plan plan = new Plan(ops, pieces, owners.stream().mapToInt(Integer::intValue).toArray(), lights);
+        Plan plan = new Plan(ops, pieces, owners.stream().mapToInt(Integer::intValue).toArray(), late, lights);
         // A dry run changes nothing in the world, so there is nothing to snapshot for the history.
         Recorder rec = preview ? null : recorder;
         List<Box> boxes = rec == null ? null : rec.boxes(caller, ops);
@@ -727,6 +733,7 @@ public final class BuildService {
                 progress(job, piece.volume());
             }
             at = -1;
+            late(caller, handle, plan.late(), job);
             light(caller, handle, plan.lights(), job);
         } catch (Throwable t) {
             failure = t;
@@ -813,6 +820,22 @@ public final class BuildService {
         job.changed += changed;
         if (changed == 0 && piece instanceof Op.Tree tree && job.warnings.size() < MAX_TREE_WARNINGS) {
             job.warnings.add("no tree grew at " + tree.at() + ": it needs ground below and free space around");
+        }
+    }
+
+    /** Furniture, paths and planting: each reads its region as the pieces, and the late ops before it, left it. */
+    private void late(Caller caller, EditHandle handle, List<Op.Late> late, Job job) {
+        for (Op.Late op : late) {
+            handle.flush();
+            Box seen = Box.of(new Vec3(op.read().min().x(), Math.max(caller.minY(), op.read().min().y()), op.read().min().z()),
+                    new Vec3(op.read().max().x(), Math.min(caller.maxY(), op.read().max().y()), op.read().max().z()));
+            List<Op> planned = op.planner().plan(seen, lightRead(caller.world(), seen, handle));
+            if (planned.isEmpty() && job.warnings.size() < MAX_TREE_WARNINGS) {
+                job.warnings.add(op.kind() + " found nothing to do in " + op.box() + (op.kind().equals("furnish")
+                        ? ": its lowest layer must be the air just above the floor" : ": it only touches natural ground"));
+            }
+            // A tree may find too little room to grow; the rest of the planting does not depend on it.
+            for (Op piece : planned) job.changed += handle.apply(piece);
         }
     }
 
@@ -976,6 +999,7 @@ public final class BuildService {
                 handle.flush();
                 progress(job, applied);
                 if (next >= pieces.size()) {
+                    late(caller, handle, plan.late(), job);
                     light(caller, handle, plan.lights(), job);
                     handle.close();
                     closeDone(null);
@@ -1015,6 +1039,9 @@ public final class BuildService {
             if (volume > config.maxVolumePerOp()) {
                 throw new EditException(op.kind() + " touches ~" + volume
                         + " blocks; max per op is " + config.maxVolumePerOp());
+            }
+            if (op instanceof Op.Late planned && planned.read().volume() > config.maxReadVolume()) {
+                throw new EditException(op.kind() + " region is " + planned.read().volume() + " blocks; max is " + config.maxReadVolume());
             }
             if (op instanceof Op.Light light) {
                 if (volume > config.maxReadVolume()) {

@@ -20,6 +20,9 @@ import java.util.Map;
  * face of the region from outside, nearer blocks brighter. Slabs, stairs, fences and other common shapes are drawn
  * from {@link BlockShape} once a block is at least 4 px across; smaller pictures draw every block as a cube.
  *
+ * <p>Blocks are drawn with their {@link BlockTextures}, except in pictures of changes, which are tinted: there, and for
+ * a block without a texture, it is one colour each.
+ *
  * <p>An image costs Claude about one token per 750 pixels, so the picture is kept as small as it can be:
  * empty space around the blocks is cropped, and {@link Size} caps the canvas.
  */
@@ -57,9 +60,14 @@ public final class IsoRenderer {
     public record Rendered(byte[] png, Box box, int width, int height) {
     }
 
+    /** Off in tests that look for exact colours. */
+    static volatile boolean textures = true;
+
     private static final int GAP = 12;
     /** Smallest block size in pixels at which shapes are drawn instead of cubes. */
     private static final int SHAPES_FROM = 4;
+    /** One face-filling part, for {@link Sprites#flat}. */
+    private static final List<double[]> WHOLE = List.of(new double[]{0, 0, 1, 1});
     private static final Color BACKGROUND = new Color(0x1E2228);
 
     private IsoRenderer() {
@@ -88,13 +96,14 @@ public final class IsoRenderer {
             colors = cropColors(box, colors, drawn);
             box = drawn;
         }
+        boolean textured = highlight == null && textures;
         BufferedImage out = switch (view) {
-            case TOP -> renderTop(box, states, colors, size.maxWidth, size.maxHeight, size.maxCell);
-            case ISO -> renderIso(box, states, colors, corner, size.maxWidth, size.maxHeight, size.maxTile);
+            case TOP -> renderTop(box, states, colors, textured, size.maxWidth, size.maxHeight, size.maxCell);
+            case ISO -> renderIso(box, states, colors, textured, corner, size.maxWidth, size.maxHeight, size.maxTile);
             // Two views share the width.
-            case BOTH -> combine(renderTop(box, states, colors, (size.maxWidth - GAP) / 2, size.maxHeight, size.maxCell),
-                    renderIso(box, states, colors, corner, (size.maxWidth - GAP) / 2, size.maxHeight, size.maxTile), size);
-            default -> renderElevation(box, states, colors, view, size.maxWidth, size.maxHeight, size.maxCell);
+            case BOTH -> combine(renderTop(box, states, colors, textured, (size.maxWidth - GAP) / 2, size.maxHeight, size.maxCell),
+                    renderIso(box, states, colors, textured, corner, (size.maxWidth - GAP) / 2, size.maxHeight, size.maxTile), size);
+            default -> renderElevation(box, states, colors, textured, view, size.maxWidth, size.maxHeight, size.maxCell);
         };
         return new Rendered(toPng(out), box, out.getWidth(), out.getHeight());
     }
@@ -172,12 +181,13 @@ public final class IsoRenderer {
         return Box.of(Vec3.max(box.min(), lo.add(-1, -1, -1)), Vec3.min(box.max(), hi.add(1, 1, 1)));
     }
 
-    private static BufferedImage renderTop(Box box, String[] states, int[] colors, int maxWidth, int maxHeight, int maxCell) {
+    private static BufferedImage renderTop(Box box, String[] states, int[] colors, boolean textured, int maxWidth, int maxHeight, int maxCell) {
         int cell = Math.max(1, Math.min(maxCell, Math.min(maxWidth / box.sizeX(), maxHeight / box.sizeZ())));
         BufferedImage img = new BufferedImage(box.sizeX() * cell, box.sizeZ() * cell, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
         g.setColor(BACKGROUND);
         g.fillRect(0, 0, img.getWidth(), img.getHeight());
+        Sprites sprites = !textured || cell < SHAPES_FROM ? null : new Sprites(cell, Corner.SE);
         for (int z = box.min().z(); z <= box.max().z(); z++) {
             for (int x = box.min().x(); x <= box.max().x(); x++) {
                 for (int y = box.max().y(); y >= box.min().y(); y--) {
@@ -187,6 +197,10 @@ public final class IsoRenderer {
                     double depth = box.sizeY() <= 1 ? 0 : (box.max().y() - y) / (double) (box.sizeY() - 1);
                     g.setColor(shade(rgb, 1.0 - 0.55 * depth));
                     g.fillRect((x - box.min().x()) * cell, (z - box.min().z()) * cell, cell, cell);
+                    if (sprites != null) {
+                        BufferedImage s = sprites.flat(states[RegionCodec.index(box, x, y, z)], "up", WHOLE, depth);
+                        if (s != Sprites.EMPTY) g.drawImage(s, (x - box.min().x()) * cell, (z - box.min().z()) * cell, null);
+                    }
                     break;
                 }
             }
@@ -207,7 +221,7 @@ public final class IsoRenderer {
      * One face of the region seen from outside: each cell shows the nearest block along the view axis, darker with
      * depth. A block that does not fill its cell (a slab) shows what is behind it.
      */
-    private static BufferedImage renderElevation(Box box, String[] states, int[] colors, View view, int maxWidth, int maxHeight,
+    private static BufferedImage renderElevation(Box box, String[] states, int[] colors, boolean textured, View view, int maxWidth, int maxHeight,
                                                  int maxCell) {
         int sx = box.sizeX(), sy = box.sizeY(), sz = box.sizeZ();
         boolean alongX = view == View.EAST || view == View.WEST;
@@ -219,6 +233,7 @@ public final class IsoRenderer {
         g.fillRect(0, 0, img.getWidth(), img.getHeight());
         boolean shapes = cell >= SHAPES_FROM;
         int[] stack = new int[depths];
+        Sprites sprites = !textured || !shapes ? null : new Sprites(cell, Corner.SE);
         for (int ly = 0; ly < sy; ly++) {
             int py = (sy - 1 - ly) * cell;
             for (int col = 0; col < columns; col++) {
@@ -229,7 +244,7 @@ public final class IsoRenderer {
                     String state = states[index];
                     if (colors[index] < 0) continue;
                     stack[found++] = d;
-                    if (!shapes || BlockShape.isFullCube(state)) break;
+                    if (!shapes || (BlockShape.isFullCube(state) && (sprites == null || !BlockColors.isTransparent(state)))) break;
                 }
                 for (int i = found - 1; i >= 0; i--) {
                     int d = stack[i];
@@ -241,6 +256,7 @@ public final class IsoRenderer {
                         g.fillRect(px, py, cell, cell);
                         continue;
                     }
+                    List<double[]> seen = sprites == null ? null : new ArrayList<>();
                     for (double[] b : BlockShape.boxes(state)) {
                         // Extent along the image's left-to-right axis.
                         double h0 = switch (view) {
@@ -255,8 +271,23 @@ public final class IsoRenderer {
                             case WEST -> b[5];
                             default -> b[3];
                         };
+                        if (seen != null) {
+                            seen.add(new double[]{h0, b[1], h1, b[4]});
+                            continue;
+                        }
                         int x0 = px + (int) Math.round(h0 * cell), x1 = px + (int) Math.round(h1 * cell);
                         int y0 = py + (int) Math.round((1 - b[4]) * cell), y1 = py + (int) Math.round((1 - b[1]) * cell);
+                        g.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+                    }
+                    if (seen == null) continue;
+                    BufferedImage s = sprites.flat(state, view.name().toLowerCase(java.util.Locale.ROOT), seen, depth);
+                    if (s != Sprites.EMPTY) {
+                        g.drawImage(s, px, py, null);
+                        continue;
+                    }
+                    for (double[] b : seen) { // a block the client has no texture for
+                        int x0 = px + (int) Math.round(b[0] * cell), x1 = px + (int) Math.round(b[2] * cell);
+                        int y0 = py + (int) Math.round((1 - b[3]) * cell), y1 = py + (int) Math.round((1 - b[1]) * cell);
                         g.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
                     }
                 }
@@ -280,7 +311,7 @@ public final class IsoRenderer {
         };
     }
 
-    private static BufferedImage renderIso(Box box, String[] states, int[] colors, Corner corner, int maxWidth, int maxHeight,
+    private static BufferedImage renderIso(Box box, String[] states, int[] colors, boolean textured, Corner corner, int maxWidth, int maxHeight,
                                            int maxTile) {
         int sy = box.sizeY();
         boolean turned = corner == Corner.SW || corner == Corner.NE;
@@ -300,6 +331,7 @@ public final class IsoRenderer {
         int originX = sv * a;
         int originY = sy * a;
         boolean shapes = a >= SHAPES_FROM;
+        Sprites sprites = !textured || !shapes ? null : new Sprites(a, corner);
 
         // Painter's order for a camera at +u +y +v: blocks with a larger u+y+v sum are in front.
         for (int d = 0; d <= su + sy + sv - 3; d++) {
@@ -312,6 +344,16 @@ public final class IsoRenderer {
                     if (rgb < 0 || hidden(box, states, corner, su, sv, lu, ly, lv)) continue;
                     int px = originX + (lu - lv) * a;
                     int py = originY + (lu + lv) * a / 2 - ly * a;
+                    if (sprites != null) {
+                        List<double[]> parts = new ArrayList<>();
+                        for (double[] b : BlockShape.boxes(state)) parts.add(rotate(b, corner));
+                        parts.sort(IsoRenderer::paintOrder);
+                        BufferedImage s = sprites.iso(state, parts);
+                        if (s != Sprites.EMPTY) {
+                            g.drawImage(s, px - a, py - a / 2, null);
+                            continue;
+                        }
+                    }
                     if (!shapes || BlockShape.isFullCube(state)) {
                         drawBox(g, px, py, a, rgb, 0, 0, 0, 1, 1, 1);
                         continue;

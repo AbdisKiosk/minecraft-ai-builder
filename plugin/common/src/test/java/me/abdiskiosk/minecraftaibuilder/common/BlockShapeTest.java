@@ -27,17 +27,20 @@ class BlockShapeTest {
         assertBoxes("oak_stairs", new double[]{0, 0, 0, 1, 0.5, 1}, new double[]{0, 0.5, 0, 1, 1, 0.5});
         assertBoxes("oak_stairs[facing=east]", new double[]{0, 0, 0, 1, 0.5, 1}, new double[]{0.5, 0.5, 0, 1, 1, 1});
         assertBoxes("stone_brick_stairs[facing=south,half=top]", new double[]{0, 0.5, 0, 1, 1, 1}, new double[]{0, 0, 0.5, 1, 0.5, 1});
-        assertBoxes("oak_stairs[facing=west,shape=outer_left]", new double[]{0, 0, 0, 1, 0.5, 1}, new double[]{0, 0.5, 0, 0.5, 1, 1});
+        assertBoxes("oak_stairs[facing=west,shape=outer_left]", new double[]{0, 0, 0, 1, 0.5, 1}, new double[]{0, 0.5, 0.5, 0.5, 1, 1});
+        assertBoxes("oak_stairs[facing=north,shape=inner_right]", new double[]{0, 0, 0, 1, 0.5, 1}, new double[]{0, 0.5, 0, 1, 1, 0.5},
+                new double[]{0.5, 0.5, 0.5, 1, 1, 1});
     }
 
     @Test
     void postsAndFlatBlocks() {
-        double[] post = BlockShape.boxes("oak_fence[east=true]").get(0);
+        double[] post = BlockShape.boxes("oak_fence").get(0);
         assertEquals(0, post[1]);
         assertEquals(1, post[4]);
         assertEquals(0.25, post[3] - post[0], 0.01);
         assertEquals(0.25, post[5] - post[2], 0.01);
-        assertArrayEquals(post, BlockShape.boxes("cobblestone_wall").get(0));
+        assertArrayEquals(new double[]{0.625, 0.375, 0.4375, 1, 1, 0.5625}, BlockShape.boxes("oak_fence[east=true]").get(0), 1e-9);
+        assertEquals(3, BlockShape.boxes("glass_pane[east=true,west=true]").size());
         assertEquals(0.125, BlockShape.boxes("red_carpet").get(0)[4], 1e-9);
     }
 

@@ -32,7 +32,7 @@ public final class BlockCheck {
     }
 
     private static void checkList(BlockCatalog catalog, String list, Set<String> errors, Set<String> warnings) {
-        for (BlockSyntax.Token token : BlockSyntax.tokens(list)) {
+        for (BlockSyntax.Token token : BlockSyntax.tokens(Blend.blocks(list))) {
             if (token.plainBlock()) checkBlock(catalog, token.body(), errors, warnings);
         }
     }

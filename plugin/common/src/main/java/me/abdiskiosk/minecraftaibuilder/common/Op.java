@@ -37,6 +37,7 @@ public sealed interface Op {
     }
 
     record Fill(Box box, String pattern) implements Op {
+        public Fill { pattern = Blend.within(pattern, box); }
         public long volume() { return box.volume(); }
         public Box bounds() { return box; }
         public List<Op> split(long budget) { return slabs(box, budget).stream().<Op>map(b -> new Fill(b, pattern)).toList(); }
@@ -45,6 +46,7 @@ public sealed interface Op {
 
     /** The four vertical sides of the box. */
     record Walls(Box box, String pattern) implements Op {
+        public Walls { pattern = Blend.within(pattern, box); }
         public long volume() { return box.volume(); }
         public Box bounds() { return box; }
         public List<Op> split(long budget) { return slabs(box, budget).stream().<Op>map(b -> new Walls(b, pattern)).toList(); }
@@ -53,6 +55,7 @@ public sealed interface Op {
 
     /** All six faces of the box. */
     record Outline(Box box, String pattern) implements Op {
+        public Outline { pattern = Blend.within(pattern, box); }
         public long volume() { return box.volume(); }
         public Box bounds() { return box; }
         public List<String> patterns() { return List.of(pattern); }
@@ -68,6 +71,7 @@ public sealed interface Op {
     }
 
     record Replace(Box box, String from, String pattern) implements Op {
+        public Replace { pattern = Blend.within(pattern, box); }
         public long volume() { return box.volume(); }
         public Box bounds() { return box; }
         public List<Op> split(long budget) { return slabs(box, budget).stream().<Op>map(b -> new Replace(b, from, pattern)).toList(); }
@@ -77,6 +81,7 @@ public sealed interface Op {
 
     /** Cylinder standing on {@code base}, growing upwards {@code height} blocks. */
     record Cylinder(Vec3 base, String pattern, double radiusX, double radiusZ, int height, boolean hollow) implements Op {
+        public Cylinder { pattern = Blend.within(pattern, Box.of(base, base.add(0, Math.max(1, height) - 1, 0))); }
         public long volume() { return (long) Math.ceil(Math.PI * (radiusX + 1) * (radiusZ + 1) * Math.max(1, height)); }
         public Box bounds() {
             int rx = (int) Math.ceil(radiusX), rz = (int) Math.ceil(radiusZ);
@@ -97,6 +102,7 @@ public sealed interface Op {
     }
 
     record Sphere(Vec3 center, String pattern, double radiusX, double radiusY, double radiusZ, boolean hollow) implements Op {
+        public Sphere { pattern = Blend.within(pattern, Box.of(center.add(0, -(int) radiusY, 0), center.add(0, (int) radiusY, 0))); }
         public long volume() { return (long) Math.ceil(4.0 / 3 * Math.PI * (radiusX + 1) * (radiusY + 1) * (radiusZ + 1)); }
         public Box bounds() {
             int rx = (int) Math.ceil(radiusX), ry = (int) Math.ceil(radiusY), rz = (int) Math.ceil(radiusZ);
@@ -107,12 +113,14 @@ public sealed interface Op {
 
     /** Pyramid with its base centred on {@code base}. */
     record Pyramid(Vec3 base, String pattern, int size, boolean hollow) implements Op {
+        public Pyramid { pattern = Blend.within(pattern, Box.of(base, base.add(0, size, 0))); }
         public long volume() { return (long) size * size * size * 4 / 3 + 1; }
         public Box bounds() { return Box.of(base.add(-size, 0, -size), base.add(size, size, size)); }
         public List<String> patterns() { return List.of(pattern); }
     }
 
     record Line(Vec3 from, Vec3 to, String pattern, double thickness) implements Op {
+        public Line { pattern = Blend.within(pattern, Box.of(from, to)); }
         public long volume() {
             double len = Math.sqrt(sq(to.x() - from.x()) + sq(to.y() - from.y()) + sq(to.z() - from.z())) + 1;
             double t = Math.max(1, thickness * 2 + 1);
@@ -198,6 +206,24 @@ public sealed interface Op {
         public long volume() { return box.volume(); }
         public Box bounds() { return box; }
         public List<String> patterns() { return List.of(block); }
+    }
+
+    /**
+     * An op that plans its blocks from the world as the other ops of its call left it, such as furniture for a room the
+     * same call builds. It runs after them and before {@link Light}; {@code planner} must stay inside {@code box}.
+     *
+     * @param kind    the op's name in messages
+     * @param read    what the planner gets to see; at least {@code box}
+     * @param patterns every block the planner may place, for the check before anything is built
+     */
+    record Late(String kind, Box box, Box read, List<String> patterns, Planner planner) implements Op {
+        public long volume() { return box.volume(); }
+        public Box bounds() { return box; }
+    }
+
+    interface Planner {
+        /** @param states what {@code seen} holds, in {@link RegionCodec#index} order */
+        List<Op> plan(Box seen, String[] states);
     }
 
     record BlockAt(Vec3 pos, String state) {
