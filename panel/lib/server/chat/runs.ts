@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { itemsOf, providerName, upstream, type ChatEvent, type ChatModel, type ChatSource, type ChatView, type EndReason } from '../../chat';
+import { itemsOf, providerName, reviewText, upstream, type ChatEvent, type ChatModel, type ChatSource, type ChatView, type EndReason } from '../../chat';
 import { roleOf, type UserRow } from '../access';
 import { apiKeyOf } from '../apiKeys';
 import { PAYMENT_REQUIRED } from '../billing';
@@ -8,11 +8,13 @@ import { hub } from '../hub';
 import { TOOL_TIMEOUT_MS } from '../plugin-proxy';
 import { atLeast } from '../roles';
 import { HttpError } from '../route';
-import { owedResults, runTurn, type TurnEnd } from './agent';
+import { owedResults, runTurn, type Region, type TurnDeps, type TurnEnd } from './agent';
 import { callTool, instructions, listTools, McpError, type Send } from './mcp';
 import { metered } from './meter';
 import { loadSkills, systemPrompt } from './prompt';
 import { findModel } from './models';
+import { contentOf, type Message } from './message';
+import { FIX_ROUNDS, FIX_RULE, frontOf, join, review } from './review';
 import { clientFor, modelParams, providerFailure, withoutImages } from './providers';
 import { appendMessage, chatRow, messagesOf, setSystemPrompt, turnEnded, turnStarted, type ChatRow } from './store';
 
@@ -100,12 +102,14 @@ export async function chatView(chat: ChatRow): Promise<ChatView> {
  * The model may change between turns, the provider may not: thinking blocks that one provider's account returned
  * are not for another's. A chat on credits runs on the panel's own key, and only while the user has credits left.
  */
-export async function startTurn(chat: ChatRow, user: UserRow, text: string, model: string): Promise<void> {
+export async function startTurn(chat: ChatRow, user: UserRow, message: Message, model: string): Promise<void> {
+  const { text } = message;
   const provider = chat.provider;
   if (!text.trim()) throw new HttpError(400, 'write a message first');
   if (text.length > MAX_MESSAGE_CHARS) throw new HttpError(400, `a message can be at most ${MAX_MESSAGE_CHARS} characters`);
   const chosen = await findModel(provider, model);
   if (!chosen) throw new HttpError(400, `${providerName(provider)} has no model '${model}' that can use tools`);
+  if (message.images.length && !chosen.images) throw new HttpError(400, `${chosen.name} cannot see pictures; pick another model or send the message without them`);
   if (running(chat.id)) throw new HttpError(409, 'the AI is still answering in this chat; stop it or wait');
   if ([...runs().values()].filter(r => !r.ended && r.userId === user.id).length >= MAX_RUNS) {
     throw new HttpError(429, `you have ${MAX_RUNS} chats running; wait for one or stop it`);
@@ -129,7 +133,7 @@ export async function startTurn(chat: ChatRow, user: UserRow, text: string, mode
     }
     const history = await messagesOf(chat.id);
     const owed = owedResults(history);
-    for (const m of [...(owed ? [owed] : []), { role: 'user' as const, content: text }]) {
+    for (const m of [...(owed ? [owed] : []), { role: 'user' as const, content: contentOf(message) }]) {
       await appendMessage(chat.id, m);
       history.push(m);
     }
@@ -141,10 +145,10 @@ export async function startTurn(chat: ChatRow, user: UserRow, text: string, mode
   });
   run.base = messages.length;
 
-  answer(run, chat, chosen, apiKey!, messages).catch(e => console.error(`chat ${chat.id}: turn failed to finish`, e));
+  answer(run, chat, chosen, apiKey!, messages, message).catch(e => console.error(`chat ${chat.id}: turn failed to finish`, e));
 }
 
-async function answer(run: Run, chat: ChatRow, model: ChatModel, apiKey: string, messages: Anthropic.MessageParam[]) {
+async function answer(run: Run, chat: ChatRow, model: ChatModel, apiKey: string, messages: Anthropic.MessageParam[], message: Message) {
   const send: Send = body => hub().requestAsUser(chat.server_id, { t: 'mcp', body }, chat.user_id, TOOL_TIMEOUT_MS);
   let end: TurnEnd;
   /** The turn's entry in the credit ledger, when credits pay for the chat. */
@@ -160,7 +164,8 @@ async function answer(run: Run, chat: ChatRow, model: ChatModel, apiKey: string,
     // The key is the user's own, or for a chat on credits the panel's key for credits; never another from the environment.
     const client = clientFor(upstream(chat.provider), apiKey);
     const paid = entry;
-    end = await runTurn({ model: model.id, params: modelParams(model), system, tools, messages, maxRounds: MAX_ROUNDS, signal: run.abort.signal }, {
+    let built: Region | null = null, front = 'south';
+    const deps: TurnDeps = {
       ask(params, onText, signal) {
         if (!model.images) params = { ...params, messages: withoutImages(params.messages) };
         const stream = client.messages.stream(params, { signal });
@@ -170,7 +175,14 @@ async function answer(run: Run, chat: ChatRow, model: ChatModel, apiKey: string,
           run.emit({ type: 'cost', micros: run.cost + await chargeUsage(paid, model.id, roundUsage(usage)) });
         });
       },
-      callTool: (name, input) => callTool(send, name, input),
+      async callTool(name, input) {
+        const got = await callTool(send, name, input);
+        if (got.built && !got.isError) {
+          built = join(built, got.built);
+          front = frontOf(input) ?? front;
+        }
+        return got;
+      },
       async refusal() {
         const role = await roleOf(chat.user_id, chat.server_id);
         if (!atLeast(role, 'builder')) return 'You no longer have the builder role on this server, so nothing was built.';
@@ -179,7 +191,36 @@ async function answer(run: Run, chat: ChatRow, model: ChatModel, apiKey: string,
       },
       append: m => appendMessage(chat.id, m),
       emit: e => run.emit(e),
-    });
+    };
+    const usage = { input: 0, output: 0 };
+    const signal = run.abort.signal, params = modelParams(model);
+    end = await runTurn({ model: model.id, params, system, tools, messages, maxRounds: MAX_ROUNDS, signal, usage }, deps);
+    if (end.reason === 'done' && message.review && built) {
+      run.emit({ type: 'reviewing' });
+      const ask: TurnDeps['ask'] = async (p, onText, s) => {
+        const a = await deps.ask(p, onText, s);
+        usage.input += a.usage.input_tokens + (a.usage.cache_creation_input_tokens ?? 0) + (a.usage.cache_read_input_tokens ?? 0);
+        usage.output += a.usage.output_tokens;
+        run.emit({ type: 'usage', ...usage });
+        return a;
+      };
+      // The build is done and stays; a review that fails is only a review less. Money is checked as before any round.
+      const fixes = await deps.refusal() ? null : await review({ wish: message.text, built, front, model: model.id, params, images: model.images, signal },
+        { ask, callTool: (name, input) => callTool(send, name, input) }).catch(e => {
+          if (!signal.aborted) console.warn(`chat ${chat.id}: the review failed`, e instanceof Error ? e.message : e);
+          return null;
+        });
+      if (signal.aborted) end = { reason: 'stopped' };
+      else if (fixes) {
+        const told: Anthropic.MessageParam = { role: 'user', content: [{ type: 'text', text: fixes }, { type: 'text', text: FIX_RULE }] };
+        await appendMessage(chat.id, told);
+        messages.push(told);
+        run.emit({ type: 'review', text: reviewText(fixes) });
+        end = await runTurn({ model: model.id, params, system, tools, messages, maxRounds: FIX_ROUNDS, signal, usage }, deps);
+        // Fixes that ran long are no reason to tell the user the build stopped early.
+        if (end.reason === 'limit') end = { reason: 'done' };
+      }
+    }
   } catch (e) {
     end = { reason: 'error', error: failure(chat.provider, e) };
   }

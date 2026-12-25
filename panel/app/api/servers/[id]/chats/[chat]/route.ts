@@ -1,3 +1,4 @@
+import { messageOf } from '../../../../../../lib/server/chat/message';
 import { chatView, ownChat, startTurn, stop } from '../../../../../../lib/server/chat/runs';
 import { deleteChat } from '../../../../../../lib/server/chat/store';
 import { body, json, requireRole, requireUser, route } from '../../../../../../lib/server/route';
@@ -11,13 +12,13 @@ export const GET = route<P>(async (_req, { id, chat }) => {
   return json(await chatView(await ownChat(chat, id, user)));
 });
 
-/** The next message: {"text", "model"?}. Answers 202; the model's answer follows on the chat's events. */
+/** The next message: {"text", "images"?, "review"?, "model"?}. Answers 202; the model's answer follows on the chat's events. */
 export const POST = route<P>(async (req, { id, chat }) => {
   const user = await requireUser();
   await requireRole(user, id, 'builder');
   const row = await ownChat(chat, id, user);
   const b = await body(req);
-  await startTurn(row, user, typeof b.text === 'string' ? b.text : '', typeof b.model === 'string' ? b.model : row.model);
+  await startTurn(row, user, messageOf(b), typeof b.model === 'string' ? b.model : row.model);
   return json({ id: row.id }, 202);
 });
 

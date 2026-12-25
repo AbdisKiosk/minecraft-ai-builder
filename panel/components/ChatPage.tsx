@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { api, message, serverApi } from '../lib/api';
-import { applyEvent, DEFAULT_MODEL, priceText, providerName, type ChatEvent, type ChatItem, type ChatModel, type ChatSource, type ChatSummary, type ChatView } from '../lib/chat';
+import { applyEvent, DEFAULT_MODEL, DETAILS, MAX_IMAGES, priceText, providerName, SIZES, STYLES, withWishes, type ChatEvent, type ChatItem, type ChatModel, type ChatSource, type ChatSummary, type ChatView } from '../lib/chat';
 import { usd } from '../lib/credits';
 import { ago, num } from '../lib/format';
 import { billingHref, chatHref, draftHref, go, tokensHref } from '../lib/routes';
@@ -38,6 +38,7 @@ export default function ChatPage({ server, chat }: { server: Server; chat: strin
   /** Null until the user's keys are known. */
   const [pick, setPick] = useState<Pick | null>(null);
   const [sending, setSending] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [error, setError] = useState('');
   /** Bumped to read the chat again: after a message is sent and when a turn ends. */
   const [version, setVersion] = useState(0);
@@ -77,16 +78,20 @@ export default function ChatPage({ server, chat }: { server: Server; chat: strin
   useEffect(() => {
     if (!chat || !view?.running) return;
     const source = new EventSource(`${base}/${encodeURIComponent(chat)}/events`);
-    source.onopen = () => setItems(view.items);
+    source.onopen = () => { setItems(view.items); setReviewing(false); };
     source.onmessage = ev => {
       const e = JSON.parse(ev.data) as ChatEvent;
       if (e.type === 'usage') setUsage({ input: e.input, output: e.output });
       else if (e.type === 'cost') setCost(e.micros);
+      else if (e.type === 'reviewing') setReviewing(true);
       else if (e.type === 'end') {
         source.close();
         setVersion(v => v + 1);
         loadList();
-      } else setItems(now => applyEvent(now, e));
+      } else {
+        setReviewing(false);
+        setItems(now => applyEvent(now, e));
+      }
     };
     return () => source.close();
   }, [base, chat, view, loadList]);
@@ -100,17 +105,18 @@ export default function ChatPage({ server, chat }: { server: Server; chat: strin
 
   const chosen = pick ? catalog?.models[pick.provider]?.find(m => m.id === pick.model) ?? null : null;
 
-  const send = async (text: string) => {
+  const send = async (text: string, images: Picture[], review: boolean) => {
     if (!chosen) return false;
     const { provider, id: model } = chosen;
     setSending(true);
     setError('');
+    const said = { text, model, review, images: images.map(p => ({ type: p.type, data: p.url.slice(p.url.indexOf(',') + 1) })) };
     try {
       if (chat) {
-        await api(`${base}/${encodeURIComponent(chat)}`, { method: 'POST', body: JSON.stringify({ text, model }) });
+        await api(`${base}/${encodeURIComponent(chat)}`, { method: 'POST', body: JSON.stringify(said) });
         setVersion(v => v + 1);
       } else {
-        const made = await api<{ id: string }>(base, { method: 'POST', body: JSON.stringify({ text, provider, model }) });
+        const made = await api<{ id: string }>(base, { method: 'POST', body: JSON.stringify({ ...said, provider }) });
         loadList();
         go(chatHref(server.id, made.id));
       }
@@ -164,7 +170,7 @@ export default function ChatPage({ server, chat }: { server: Server; chat: strin
         )}
       </aside>
       <section className="card chat-main">
-        <Conversation items={items} running={running} server={server.id} empty={!chat} />
+        <Conversation items={items} running={running} reviewing={running && reviewing} server={server.id} empty={!chat} />
         {view?.error && !running && <p className="warn">{view.error}</p>}
         {error && <p className="error">{error}</p>}
         {blocked === 'key' && <p className="warn">Chatting here uses your own API key for Anthropic or OpenRouter.{' '}
@@ -174,7 +180,7 @@ export default function ChatPage({ server, chat }: { server: Server; chat: strin
         {blocked === 'chat-credits' && <p className="warn">This chat ran on credits, which this panel no longer sells. Start a new chat.</p>}
         {blocked === 'no-credits' && <p className="warn">You are out of credits. <a href={billingHref}>Top up on the Billing page</a>.</p>}
         {blocked === 'offline' && <p className="warn">This server is offline, so the AI cannot build on it right now.</p>}
-        <Composer disabled={!!blocked || sending || !chosen} running={running} onSend={send} onStop={stop} />
+        <Composer disabled={!!blocked || sending || !chosen} running={running} photos={chosen?.images ?? false} fresh={!chat} onSend={send} onStop={stop} />
         <div className="chat-foot muted">
           {pick && providers.length > 0 && (
             <ModelPicker providers={providers} pick={pick} catalog={catalog} balance={balance} locked={!!view} disabled={running} onPick={setPick} />
@@ -245,7 +251,7 @@ function ModelPicker({ providers, pick, catalog, balance, locked, disabled, onPi
   );
 }
 
-function Conversation({ items, running, server, empty }: { items: ChatItem[]; running: boolean; server: string; empty: boolean }) {
+function Conversation({ items, running, reviewing, server, empty }: { items: ChatItem[]; running: boolean; reviewing: boolean; server: string; empty: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   /** Whether the reader is at the bottom; new text only scrolls the view then. */
   const pinned = useRef(true);
@@ -267,9 +273,15 @@ function Conversation({ items, running, server, empty }: { items: ChatItem[]; ru
       )}
       {items.map((item, i) => (
         item.kind === 'tool' ? <ToolCard key={item.id} item={item} server={server} />
-          : <div key={i} className={`chat-msg ${item.kind}`}>{item.text}</div>
+          : item.kind === 'review' ? <div key={i} className="chat-review"><b>Review of the build</b><div>{item.text}</div></div>
+          : (
+            <div key={i} className={`chat-msg ${item.kind}`}>
+              {item.kind === 'user' && item.images && <div className="chat-photos">{item.images.map((src, n) => <img key={n} src={src} alt={`Picture ${n + 1} you sent`} />)}</div>}
+              {item.text}
+            </div>
+          )
       ))}
-      {waiting && <div className="chat-working muted"><span className="spinner" /> The AI is working…</div>}
+      {waiting && <div className="chat-working muted"><span className="spinner" /> {reviewing ? 'Looking over the finished build…' : 'The AI is working…'}</div>}
     </div>
   );
 }
@@ -313,23 +325,121 @@ function ToolCard({ item, server }: { item: Extract<ChatItem, { kind: 'tool' }>;
   );
 }
 
-function Composer({ disabled, running, onSend, onStop }:
-  { disabled: boolean; running: boolean; onSend: (text: string) => Promise<boolean>; onStop: () => void }) {
+interface Picture { name: string; type: string; url: string }
+
+/** A picture made small enough to send: at most 1024 pixels a side, which is all a model needs of it. */
+async function shrink(file: File): Promise<Picture> {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 1024 / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = '#fff'; // JPEG has no transparency
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  return { name: file.name, type: 'image/jpeg', url: canvas.toDataURL('image/jpeg', 0.85) };
+}
+
+const NO_WISHES = { style: '', size: '', detail: '' };
+const REVIEW_KEY = 'aib.chat.review';
+
+function Composer({ disabled, running, photos, fresh, onSend, onStop }: {
+  disabled: boolean; running: boolean;
+  /** The chosen model can look at pictures. */
+  photos: boolean;
+  /** A new chat: the pickers are for describing a build, which a reply seldom is. */
+  fresh: boolean;
+  onSend: (text: string, images: Picture[], review: boolean) => Promise<boolean>; onStop: () => void;
+}) {
   const [text, setText] = useState('');
+  const [images, setImages] = useState<Picture[]>([]);
+  const [wishes, setWishes] = useState(NO_WISHES);
+  const [review, setReview] = useState(true);
+  const [error, setError] = useState('');
+  const file = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    try {
+      setReview(localStorage.getItem(REVIEW_KEY) !== 'off');
+    } catch {
+      // no storage: on, as for a first visit
+    }
+  }, []);
+
+  const attach = async (files: Iterable<File>) => {
+    setError('');
+    const added: Picture[] = [];
+    for (const f of files) {
+      if (!f.type.startsWith('image/')) continue;
+      try {
+        added.push(await shrink(f));
+      } catch {
+        setError(`${f.name || 'That picture'} could not be read. Use a JPEG, PNG or WebP.`);
+      }
+    }
+    if (images.length + added.length > MAX_IMAGES) setError(`A message can have ${MAX_IMAGES} pictures.`);
+    setImages(now => [...now, ...added].slice(0, MAX_IMAGES));
+  };
   const submit = async (ev?: FormEvent) => {
     ev?.preventDefault();
-    if (disabled || running || !text.trim()) return;
-    if (await onSend(text)) setText('');
+    if (disabled || running || !text.trim() || (images.length > 0 && !photos)) return;
+    if (await onSend(withWishes(text, wishes), images, review)) {
+      setText('');
+      setImages([]);
+      setWishes(NO_WISHES);
+    }
   };
   const onKey = (ev: KeyboardEvent<HTMLTextAreaElement>) => {
     if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing) submit(ev);
   };
+  const picker = (label: string, key: keyof typeof NO_WISHES, options: readonly string[]) => (
+    <label>{label}
+      <select value={wishes[key]} disabled={disabled} onChange={ev => setWishes({ ...wishes, [key]: ev.target.value })}>
+        <option value="">AI decides</option>
+        {options.map(o => <option key={o} value={o}>{o[0].toUpperCase() + o.slice(1)}</option>)}
+      </select>
+    </label>
+  );
   return (
-    <form className="chat-composer" onSubmit={submit}>
-      <textarea value={text} onChange={ev => setText(ev.target.value)} onKeyDown={onKey} rows={2} maxLength={8000}
-        placeholder="Build a small stone bridge over the river at @river…" aria-label="Message to the AI" disabled={disabled} />
-      {running ? <button type="button" className="ghost" onClick={onStop}>Stop</button>
-        : <button type="submit" disabled={disabled || !text.trim()}>Send</button>}
+    <form className="chat-compose" onSubmit={submit}>
+      {images.length > 0 && (
+        <div className="chat-photos">
+          {images.map((p, i) => (
+            <span key={i}><img src={p.url} alt={p.name} />
+              <button type="button" className="ghost small" aria-label={`Remove ${p.name || 'the picture'}`} onClick={() => setImages(images.filter((_, n) => n !== i))}>×</button></span>
+          ))}
+        </div>
+      )}
+      {images.length > 0 && !photos && <p className="warn">This model cannot see pictures. Pick another model or remove them.</p>}
+      {error && <p className="error">{error}</p>}
+      <div className="chat-composer">
+        <textarea value={text} onChange={ev => setText(ev.target.value)} onKeyDown={onKey} rows={2} maxLength={7900}
+          onPaste={ev => { if (photos && ev.clipboardData.files.length) { ev.preventDefault(); attach(ev.clipboardData.files); } }}
+          placeholder={fresh ? 'A cosy house by the river at @river…' : 'Make the roof steeper, add a balcony…'} aria-label="Message to the AI" disabled={disabled} />
+        {running ? <button type="button" className="ghost" onClick={onStop}>Stop</button>
+          : <button type="submit" disabled={disabled || !text.trim() || (images.length > 0 && !photos)}>Send</button>}
+      </div>
+      <div className="chat-options muted">
+        {photos && (
+          <>
+            <button type="button" className="ghost small" disabled={disabled || images.length >= MAX_IMAGES} onClick={() => file.current!.click()}>Add picture</button>
+            <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
+              onChange={ev => { attach([...ev.target.files ?? []]); ev.target.value = ''; }} />
+          </>
+        )}
+        {fresh && <>{picker('Style', 'style', STYLES)}{picker('Size', 'size', SIZES)}{picker('Detail', 'detail', DETAILS)}</>}
+        <label title="After a build the AI looks at it again from three sides and fixes what is weak. This uses more tokens.">
+          <input type="checkbox" checked={review} onChange={ev => {
+            setReview(ev.target.checked);
+            try {
+              localStorage.setItem(REVIEW_KEY, ev.target.checked ? 'on' : 'off');
+            } catch {
+              // no storage: holds until the page closes
+            }
+          }} /> Review and improve the build
+        </label>
+      </div>
     </form>
   );
 }

@@ -487,6 +487,18 @@ dialog.guide { width: min(460px, calc(100vw - 32px)); padding: 32px 28px 20px; b
   flex: 1; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
   border-radius: 8px; padding: 8px 10px; resize: vertical; min-height: 44px; max-height: 40vh;
 }
+.chat-compose { display: grid; gap: 8px; }
+.chat-compose p { margin: 0; }
+.chat-options { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; font-size: 13px; }
+.chat-options label { display: inline-flex; align-items: center; gap: 6px; }
+.chat-options select { width: auto; padding: 3px 6px; font-size: 13px; }
+.chat-options input[type=checkbox] { width: auto; margin: 0; }
+.chat-photos { display: flex; gap: 8px; flex-wrap: wrap; }
+.chat-photos span { position: relative; }
+.chat-photos button { position: absolute; top: 2px; right: 2px; background: var(--surface); }
+.chat-photos img { display: block; height: 88px; max-width: 180px; object-fit: cover; border-radius: 6px; }
+.chat-msg .chat-photos { margin-bottom: 6px; }
+.chat-review { border-left: 3px solid var(--border); padding: 2px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 78ch; display: grid; gap: 4px; }
 .chat-foot { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; }
 @media (max-width: 760px) {
   .chat-page { grid-template-columns: 1fr; }

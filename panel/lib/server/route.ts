@@ -1,15 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { roleOf, type UserRow } from './access';
+import { HttpError } from './http-error';
 import { hub, type Json } from './hub';
 import { relayError } from './plugin-proxy';
 import { atLeast, type Role } from './roles';
 import { currentUser } from './session';
 
-export class HttpError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
+export { HttpError };
 
 type Params = Record<string, string | string[]>;
 type Handler<P extends Params> = (req: NextRequest, params: P) => Promise<Response>;

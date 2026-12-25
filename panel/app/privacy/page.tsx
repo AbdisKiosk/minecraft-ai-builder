@@ -53,7 +53,7 @@ export default async function Privacy() {
                 delete them</td>
             </tr>
             <tr>
-              <td>AI chats: your messages, the AI&apos;s answers, its tool calls and their results (including pictures
+              <td>AI chats: your messages and the pictures you attach, the AI&apos;s answers, its tool calls and their results (including pictures
                 of your world and the names and positions of players online), and the tokens and cost of each chat</td>
               <td>To run the chat and let you continue it later</td>
               <td>Contract</td>

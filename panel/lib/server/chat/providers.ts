@@ -50,13 +50,15 @@ export function modelParams(model: ChatModel): Record<string, unknown> {
 
 const NO_IMAGE = '(A render was here. This model cannot see images; use check_region and read_region to judge the build.)';
 
-/** The messages with every image in a tool result replaced by a note, for a model that cannot see images. */
+const NO_PHOTO = '(The user attached a picture here. This model cannot see images; go by the text.)';
+
+/** The messages with every image replaced by a note, for a model that cannot see images. */
 export function withoutImages(messages: Anthropic.MessageParam[]): Anthropic.MessageParam[] {
   return messages.map(m => {
-    if (typeof m.content === 'string' || !m.content.some(b => b.type === 'tool_result' && Array.isArray(b.content) && b.content.some(c => c.type === 'image'))) return m;
+    if (typeof m.content === 'string' || !m.content.some(b => b.type === 'image' || (b.type === 'tool_result' && Array.isArray(b.content) && b.content.some(c => c.type === 'image')))) return m;
     return {
       ...m,
-      content: m.content.map(b => (b.type === 'tool_result' && Array.isArray(b.content)
+      content: m.content.map(b => (b.type === 'image' ? { type: 'text' as const, text: NO_PHOTO } : b.type === 'tool_result' && Array.isArray(b.content)
         ? { ...b, content: b.content.map(c => (c.type === 'image' ? { type: 'text' as const, text: NO_IMAGE } : c)) }
         : b)),
     } as Anthropic.MessageParam;

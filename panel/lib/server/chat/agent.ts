@@ -5,7 +5,10 @@ import { toolView, type ChatEvent, type EndReason } from '../../chat';
 // Everything it touches is passed in, so the loop runs in tests without Anthropic, a database or a Minecraft server.
 
 export type ResultContent = Anthropic.ToolResultBlockParam['content'];
-export interface ToolAnswer { content: ResultContent; isError: boolean }
+/** x1,y1,z1,x2,y2,z2, as the tools take it. */
+export type Region = [number, number, number, number, number, number];
+/** `built` is where an edit changed the world; the model is not told, the panel reviews what is there. */
+export interface ToolAnswer { content: ResultContent; isError: boolean; built?: Region }
 
 export interface TurnInput {
   model: string;
@@ -18,6 +21,8 @@ export interface TurnInput {
   /** How many times the model may be asked in this turn; each round of tool calls takes one. */
   maxRounds: number;
   signal: AbortSignal;
+  /** Tokens used so far when this goes on with a turn that already asked the model; counted on in place. */
+  usage?: { input: number; output: number };
 }
 
 export interface TurnDeps {
@@ -38,7 +43,7 @@ const toolUses = (content: Anthropic.ContentBlock[]) => content.filter((b): b is
 
 export async function runTurn(input: TurnInput, deps: TurnDeps): Promise<TurnEnd> {
   const { messages, signal } = input;
-  const usage = { input: 0, output: 0 };
+  const usage = input.usage ?? { input: 0, output: 0 };
   for (let round = 0; round < input.maxRounds; round++) {
     if (signal.aborted) return { reason: 'stopped' };
     let message: Anthropic.Message;

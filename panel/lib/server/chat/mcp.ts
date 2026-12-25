@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import type { ToolAnswer } from './agent';
+import type { Region, ToolAnswer } from './agent';
 
 // The plugin's MCP endpoint as the chat uses it: the same JSON-RPC messages Claude Code sends to /s/<server>/mcp, sent
 // down the relay by the panel itself as the signed-in user. So a chat's edits pass the same checks, drafts and history.
@@ -44,7 +44,9 @@ export function toolAnswer(result: Json): ToolAnswer {
     }
   }
   if (!content.length) content.push({ type: 'text', text: '{}' });
-  return { content, isError: result.isError === true };
+  const built = result._meta?.built;
+  const region = Array.isArray(built) && built.length === 6 && built.every(Number.isInteger) ? { built: built as Region } : {};
+  return { content, isError: result.isError === true, ...region };
 }
 
 /** Calls a tool. Whatever goes wrong becomes an error answer, so the model can tell the user or try something else. */

@@ -165,7 +165,7 @@ test('the system prompt keeps the skills but nothing about scripts or subagents'
   const prompt = systemPrompt('- Start with get_context.\n- Large or repetitive builds: write a script with the aibuilder Python SDK instead of many calls.', skills);
   assert.match(prompt, /Start with get_context/);
   assert.match(prompt, /check_region/);
-  assert.match(prompt, /## 4\. Phases and checks/);
+  assert.match(prompt, /## 5\. Phases and checks/);
   assert.doesNotMatch(prompt.replace('no shell, files, scripts or subagents', ''), /Vox|Python|subagent|\bscripts?\b|^---$/im);
   assert.equal(skillText('---\nname: x\n---\n# T\nkeep\n## Scripts\ndrop\n## Next\nkeep too'), '# T\nkeep\n## Next\nkeep too');
 });
@@ -324,4 +324,79 @@ test('provider errors are explained with the provider\u2019s name', async () => 
   assert.match(providerFailure('openrouter', await fail(401))!, /^OpenRouter no longer accepts your API key/);
   assert.match(providerFailure('openrouter', await fail(402))!, /OpenRouter account has run out of credit/);
   assert.equal(providerFailure('openrouter', new Error('other')), null);
+});
+
+// ---- pictures, wishes and the review ----
+
+const { STYLES, withWishes, REVIEW_MARK } = await import('../lib/chat.ts');
+const { contentOf, messageOf } = await import('../lib/server/chat/message.ts');
+const { frontOf, join, review } = await import('../lib/server/chat/review.ts');
+
+test('a message carries pictures before its text, and bad ones are refused', () => {
+  const m = messageOf({ text: 'like this', images: [{ type: 'image/jpeg', data: 'QUJD' }], review: true });
+  assert.equal(m.review, true);
+  assert.deepEqual((contentOf(m) as any[]).map(b => b.type), ['image', 'text']);
+  assert.equal(contentOf(messageOf({ text: 'plain' })), 'plain');
+  assert.equal(messageOf({ text: 'x', review: 'yes' }).review, false);
+  for (const images of ['x', [{ type: 'image/svg+xml', data: 'QUJD' }], [{ type: 'image/png', data: '<svg>' }], [{ type: 'image/png' }],
+    [{ type: 'image/png', data: 'A'.repeat(3_000_004) }], Array(4).fill({ type: 'image/png', data: 'QUJD' })]) {
+    assert.throws(() => messageOf({ text: 'x', images }), (e: any) => e.status === 400 || e.status === 413);
+  }
+  const [item] = itemsOf([{ role: 'user', content: contentOf(m) }]);
+  assert.deepEqual(item, { kind: 'user', text: 'like this', images: ['data:image/jpeg;base64,QUJD'] });
+  // A chat that goes on with a model that cannot see keeps working.
+  assert.deepEqual((withoutImages([{ role: 'user', content: contentOf(m) }])[0].content as any[]).map(b => b.type), ['text', 'text']);
+});
+
+test('the pickers offer the styles the plugin has', () => {
+  const java = readFileSync(new URL('../../plugin/common/src/main/java/me/abdiskiosk/minecraftaibuilder/common/design/Styles.java', import.meta.url), 'utf8');
+  assert.deepEqual([...java.matchAll(/new Def\("([a-z]+)"/g)].map(m => m[1]), [...STYLES]);
+  assert.equal(withWishes('a house ', { style: 'nordic', size: '', detail: 'simple' }), 'a house\n(style: nordic, detail: simple)');
+  assert.equal(withWishes('a house', { style: '', size: '', detail: '' }), 'a house');
+});
+
+test('an edit tells the panel where it built without telling the model', () => {
+  const a = toolAnswer({ content: [{ type: 'text', text: '{"changed":5}' }], isError: false, _meta: { built: [0, 64, 0, 9, 70, 9] } });
+  assert.deepEqual(a.built, [0, 64, 0, 9, 70, 9]);
+  assert.ok(!JSON.stringify(a.content).includes('built'));
+  assert.equal(toolAnswer({ content: [], _meta: { built: 'x' } }).built, undefined);
+  assert.deepEqual(join([0, 60, 0, 5, 65, 5], [-3, 62, 2, 4, 80, 9]), [-3, 60, 0, 5, 80, 9]);
+  assert.equal(frontOf({ ops: [{ op: 'fill' }, { op: 'building', door: 'east' }] }), 'east');
+  assert.equal(frontOf({ ops: 'x' }), null);
+});
+
+/** A review whose model answers `says`; keeps what it was asked and which tools the panel called. */
+async function reviewed(says: string, over: { images?: boolean; built?: any; tool?: any } = {}) {
+  const calls: any[] = [], asked: any[] = [];
+  const out = await review({ wish: 'a cosy house', built: over.built ?? [0, 64, 0, 12, 80, 9], front: 'east', model: 'm', params: { max_tokens: 9 }, images: over.images ?? true, signal: new AbortController().signal }, {
+    async ask(p: any) { asked.push(p); return { content: [{ type: 'text', text: says }] } as any; },
+    async callTool(name: string, input: any) {
+      calls.push([name, input.view ?? input.checks ?? '']);
+      return over.tool ?? { isError: false, content: name === 'render_region' ? [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'QUJD' } }] : [{ type: 'text', text: '{"issues":[]}' }] };
+    },
+  });
+  return { out, calls, asked };
+}
+
+test('a review looks from three sides with a clean context and brings back fixes', async () => {
+  const r = await reviewed('Here they are:\n- south wall: add spruce_log pillars at x=4\n- roof: overhang 1');
+  assert.deepEqual(r.calls, [['check_region', ''], ['check_region', 'design'], ['render_region', 'iso'], ['render_region', 'iso'], ['render_region', 'east']]);
+  assert.equal(r.asked.length, 1);
+  assert.equal(r.asked[0].messages.length, 1);
+  assert.equal(r.asked[0].tools, undefined);
+  assert.ok(r.asked[0].messages[0].content[0].text.includes('a cosy house'));
+  assert.equal(r.out, `${REVIEW_MARK}\n- south wall: add spruce_log pillars at x=4\n- roof: overhang 1`);
+  assert.deepEqual(itemsOf([{ role: 'user', content: [{ type: 'text', text: r.out }, { type: 'text', text: 'rule' }] }]),
+    [{ kind: 'review', text: '- south wall: add spruce_log pillars at x=4\n- roof: overhang 1' }]);
+});
+
+test('no review where there is nothing to fix, to see, or to judge it by', async () => {
+  assert.equal((await reviewed('NONE')).out, null);
+  assert.equal((await reviewed('- x', { built: [0, 64, 0, 400, 80, 9] })).calls.length, 0);
+  const offline = await reviewed('- x', { tool: { isError: true, content: 'offline' } });
+  assert.equal(offline.out, null);
+  assert.equal(offline.asked.length, 0);
+  const blind = await reviewed('- x', { images: false });
+  assert.ok(blind.calls.every(c => c[0] === 'check_region'));
+  assert.equal(blind.out, `${REVIEW_MARK}\n- x`);
 });

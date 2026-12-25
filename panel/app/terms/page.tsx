@@ -144,6 +144,11 @@ export default async function Terms() {
       <p>AIBuilder, its software and its name belong to us. You may install the plugin on the servers you add to your
         account, for use with AIBuilder. AIBuilder is not affiliated with, endorsed by or connected to Mojang or
         Microsoft. Minecraft is a trademark of Mojang Synergies AB.</p>
+      <p>The block textures in the pictures AIBuilder renders are adapted from Pixel Perfection by XSSheep and its
+        continuations <a href="https://modrinth.com/resourcepack/pixel-perfection-fidelity">Pixel Perfection Fidelity</a> by
+        SourAlien and <a href="https://modrinth.com/resourcepack/pixel-perfection-legacy">Pixel Perfection Legacy</a> by
+        Nova_Wostra, under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons
+        Attribution-ShareAlike 4.0 license</a>. They do not endorse AIBuilder.</p>
 
       <h2>12. Availability and changes</h2>
       <ul>

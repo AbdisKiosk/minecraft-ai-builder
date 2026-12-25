@@ -103,7 +103,10 @@ export interface ToolView { error: boolean; text: string; image?: string }
 
 /** One thing a conversation shows. A tool item has no result while the call runs. */
 export type ChatItem =
-  | { kind: 'user'; text: string }
+  /** `images` are data URLs of the pictures sent with it. */
+  | { kind: 'user'; text: string; images?: string[] }
+  /** What the automatic review of a build wants fixed. */
+  | { kind: 'review'; text: string }
   | { kind: 'assistant'; text: string }
   | { kind: 'tool'; id: string; name: string; input: unknown; result?: ToolView };
 
@@ -115,6 +118,8 @@ export type ChatEvent =
   | { type: 'text'; text: string }
   | { type: 'tool'; id: string; name: string; input: unknown }
   | { type: 'result'; id: string; result: ToolView }
+  | { type: 'reviewing' }
+  | { type: 'review'; text: string }
   | { type: 'usage'; input: number; output: number }
   /** What the turn has cost in credits so far, in millionths of a dollar. Only a chat that runs on credits sends it. */
   | { type: 'cost'; micros: number }
@@ -133,6 +138,25 @@ export interface ChatView extends ChatSummary {
   error: string | null;
 }
 
+/** The first line of the message that carries an automatic review's fixes. */
+export const REVIEW_MARK = '[Automatic review]';
+export const reviewText = (message: string) => message.slice(REVIEW_MARK.length).trim();
+
+/** Pictures one message may carry. */
+export const MAX_IMAGES = 3;
+
+/** The styles of the plugin's Styles.java (a test compares them), as the message composer offers them. */
+export const STYLES = ['medieval', 'cottage', 'nordic', 'modern', 'japanese', 'industrial', 'gothic', 'desert', 'mediterranean', 'victorian'] as const;
+export const SIZES = ['small', 'medium', 'large'] as const;
+export const DETAILS = ['simple', 'detailed', 'furnished, with garden'] as const;
+export interface Wishes { style: string; size: string; detail: string }
+
+/** The message with what was picked beside it, as a line the user sees too. */
+export function withWishes(text: string, w: Wishes): string {
+  const picked = [w.style && `style: ${w.style}`, w.size && `size: ${w.size}`, w.detail && `detail: ${w.detail}`].filter(Boolean);
+  return picked.length ? `${text.trim()}\n(${picked.join(', ')})` : text;
+}
+
 /** The most characters of a tool's answer the page gets; the model reads all of it. */
 export const MAX_RESULT_TEXT = 4000;
 
@@ -143,6 +167,7 @@ export function applyEvent(items: readonly ChatItem[], e: ChatEvent): ChatItem[]
     if (last?.kind === 'assistant') return [...items.slice(0, -1), { kind: 'assistant', text: last.text + e.text }];
     return [...items, { kind: 'assistant', text: e.text }];
   }
+  if (e.type === 'review') return [...items, { kind: 'review', text: e.text }];
   if (e.type === 'tool') return [...items, { kind: 'tool', id: e.id, name: e.name, input: e.input }];
   if (e.type === 'result') return items.map(i => (i.kind === 'tool' && i.id === e.id ? { ...i, result: e.result } : i));
   return items as ChatItem[];
@@ -166,9 +191,16 @@ export function itemsOf(messages: readonly { role: string; content: unknown }[])
   let items: ChatItem[] = [];
   for (const m of messages) {
     const blocks: Block[] = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : Array.isArray(m.content) ? m.content : [];
+    const review = m.role === 'user' ? blocks.find(b => b.type === 'text' && String(b.text).startsWith(REVIEW_MARK)) : undefined;
+    if (review) {
+      items = applyEvent(items, { type: 'review', text: reviewText(String(review.text)) });
+      continue;
+    }
+    const images = m.role === 'user' ? blocks.filter(b => b.type === 'image' && b.source?.type === 'base64').map(b => `data:${b.source.media_type};base64,${b.source.data}`) : [];
     for (const b of blocks) {
       if (b.type === 'text' && b.text) {
-        if (m.role === 'user') items.push({ kind: 'user', text: String(b.text) });
+        if (m.role === 'user' && images.length) items.push({ kind: 'user', text: String(b.text), images: images.splice(0) });
+        else if (m.role === 'user') items.push({ kind: 'user', text: String(b.text) });
         else items = applyEvent(items, { type: 'text', text: String(b.text) });
       } else if (b.type === 'tool_use') {
         items = applyEvent(items, { type: 'tool', id: String(b.id), name: String(b.name), input: b.input });
