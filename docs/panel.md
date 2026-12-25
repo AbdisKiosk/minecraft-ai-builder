@@ -268,6 +268,10 @@ answers 402 with the reason:
 Nothing is deleted on a downgrade or a failed payment: what is over the limit stays and only more is refused. While
 Stripe retries a card (`past_due`) the plan is kept.
 
+Making WorldGuard regions is in every plan: with WorldGuard installed the AI has a `worldguard` tool, for the chat and
+for Claude Code alike, unless the server sets `worldguard.edit: false`. Region changes are not in the history and `undo`
+does not cover them; the server console logs each with what the region was before.
+
 Review mode and WorldGuard protection are settings in the plugin's `config.yml`, so the plugin enforces them. The
 panel says what the owner's plan allows in the relay's `welcome`, and again in a `plan` frame when `syncCustomer`
 reads a new plan (`RelayHub#planChanged`). While a setting is on that the plan lacks, the plugin refuses the AI's

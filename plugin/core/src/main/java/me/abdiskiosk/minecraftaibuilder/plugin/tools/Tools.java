@@ -116,13 +116,13 @@ public final class Tools {
                 }));
 
         registry.register(new Tool("block_info",
-                "Blocks on THIS server: name gives valid?, properties and values (facing, half, ...), closest names if unknown; search=words lists matching blocks.",
+                "Blocks on THIS server: name gives valid?, properties and values, closest names if unknown; search=words lists matching blocks.",
                 schema("\"name\":{\"type\":\"string\"},\"search\":{\"type\":\"string\"}"),
                 a -> blockInfo(a, service)));
 
         registry.register(new Tool("read_region",
-                "Block counts, non-air bounds and surface heights of a region. heightmap=true adds a height per column. mode=full lists every block as a blueprint (costly; small regions only).",
-                schema("\"region\":" + REGION + ",\"mode\":{\"type\":\"string\"},\"heightmap\":{\"type\":\"boolean\"}", "region"),
+                "Block counts, non-air bounds and surface heights of a region. heightmap=true: height per column. mode=full: every block as a blueprint (costly, small regions). mode=signs: sign texts (search=word).",
+                schema("\"region\":" + REGION + ",\"mode\":{\"type\":\"string\"},\"search\":{\"type\":\"string\"},\"heightmap\":{\"type\":\"boolean\"}", "region"),
                 a -> read(a, service)));
 
         registry.register(new Tool("check_region",
@@ -131,7 +131,7 @@ public final class Tools {
                 a -> check(a, service)));
 
         registry.register(new Tool("render_region",
-                "PNG of a region, cropped to its blocks. view: iso (default), top (north up), both, or north|south|east|west = that face seen from outside. corner=se|sw|ne|nw: where the iso camera stands. size=small|medium|large (default small).",
+                "PNG of a region's blocks. view: iso (default), top (north up), both, or north|south|east|west = that face seen from outside. corner=se|sw|ne|nw: where the iso camera stands. size=small|medium|large (default small).",
                 schema("\"region\":" + REGION + ",\"view\":{\"type\":\"string\"},\"corner\":{\"type\":\"string\"},\"size\":{\"type\":\"string\"}", "region"),
                 a -> render(a, service)));
 
@@ -165,9 +165,13 @@ public final class Tools {
                 a -> service.job(a.str("job")).map(r -> jobJson(r, false))
                         .orElseThrow(() -> new EditException("unknown job " + a.str("job")))));
 
-        registry.register(new Tool("tell", "Chat message to the player; teleport=[x,y,z] puts their feet there.",
+        registry.register(new Tool("tell", "Chat to the player; teleport=[x,y,z] puts their feet there.",
                 schema("\"message\":{\"type\":\"string\"},\"teleport\":" + VEC, "message"),
                 a -> tell(a, service)));
+
+        // Listed only where it works, so other servers do not pay for it in every session.
+        Tool worldguard = new Tool("worldguard", Regions.DESCRIPTION, schema(Regions.SCHEMA), a -> Regions.call(a, service));
+        registry.register(service != null && service.regionEdits() ? worldguard : worldguard.unlisted());
 
         registerUnlisted(registry, service);
     }
@@ -383,15 +387,17 @@ public final class Tools {
     }
 
     private static ToolResult read(Args a, BuildService service) {
-        a.only("read_region", "region", "mode", "heightmap");
+        a.only("read_region", "region", "mode", "heightmap", "search");
         Box box = a.region("region");
         String mode = a.str("mode", "summary");
-        if (!mode.equals("summary") && !mode.equals("full")) throw new EditException("mode must be summary or full");
+        if (!List.of("summary", "full", "signs").contains(mode)) throw new EditException("mode must be summary, full or signs");
+        if (a.has("search") && !mode.equals("signs")) throw new EditException("\"search\" goes with mode=signs; to find blocks see the counts, or check_region");
         return service.reading(a.caller().world(), box, () -> readNow(a, service, box, mode));
     }
 
     private static ToolResult readNow(Args a, BuildService service, Box box, String mode) {
         String[] states = service.read(a.caller().world(), box);
+        if (mode.equals("signs")) return Signs.read(service, a.caller().world(), box, states, a.str("search", null));
         if (mode.equals("full")) {
             RegionCodec.Encoded enc = RegionCodec.encode(box, states);
             JsonObject out = new JsonObject();

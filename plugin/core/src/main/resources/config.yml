@@ -36,6 +36,10 @@ worldguard:
   # With WorldGuard (6.1+ or 7) installed, Claude sees its regions: get_context lists them, nearest first, and any
   # region works as "@name", so a player can ask for "a pillar in the spawn region".
   enabled: true
+  # Let Claude make, change and remove regions with its worldguard tool ("protect the castle, no pvp"). undo does not
+  # cover them, so every change is logged in the server console with what the region was before. Refused while
+  # review.enabled is on. While protect is on, only for an online acting player with worldguard.region.bypass.<world>.
+  edit: true
   # Also refuse edits where WorldGuard would stop the acting player from building (owners, members, priorities, the
   # build flags and worldguard.region.bypass.<world> count, as in WorldGuard). With no player, as for a script while
   # nobody is online, only unprotected ground is buildable. The panel's approve, revert and promote are not checked.

@@ -14,6 +14,7 @@ import me.abdiskiosk.minecraftaibuilder.common.SelectionInfo;
 import me.abdiskiosk.minecraftaibuilder.common.WorldEditBridge;
 import me.abdiskiosk.minecraftaibuilder.common.RegionCodec;
 import me.abdiskiosk.minecraftaibuilder.common.RegionGuard;
+import me.abdiskiosk.minecraftaibuilder.common.RegionSpec;
 import me.abdiskiosk.minecraftaibuilder.common.Schematic;
 import me.abdiskiosk.minecraftaibuilder.plugin.BuildService;
 import me.abdiskiosk.minecraftaibuilder.plugin.AssetLibrary;
@@ -750,9 +751,12 @@ class ToolsTest {
 
     /** WorldGuard with a spawn and a shop; it would refuse every edit if protection were on. */
     private static final class FakeRegions implements RegionGuard {
-        final Map<String, Box> all = Map.of(
+        final Map<String, Box> all = new java.util.TreeMap<>(Map.of(
                 "spawn", Box.of(new Vec3(-20, -64, -20), new Vec3(20, 319, 20)),
-                "shop", Box.of(new Vec3(100, 60, 100), new Vec3(110, 80, 110)));
+                "shop", Box.of(new Vec3(100, 60, 100), new Vec3(110, 80, 110))));
+        final Map<String, RegionSpec> infos = new HashMap<>();
+        List<RegionSpec> changes = List.of();
+        boolean bypass;
 
         @Override
         public String name() {
@@ -773,6 +777,208 @@ class ToolsTest {
         public Optional<Box> region(String world, String name) {
             return Optional.ofNullable(all.get(name));
         }
+
+        private static RegionSpec.Members nobody() {
+            return new RegionSpec.Members(java.util.Set.of(), java.util.Set.of(), java.util.Set.of());
+        }
+
+        @Override
+        public Optional<RegionSpec> info(String world, String name) {
+            return region(world, name).map(b -> infos.getOrDefault(name, new RegionSpec(name, b, null, 0, "", nobody(), nobody(), Map.of())));
+        }
+
+        @Override
+        public void set(String world, List<RegionSpec> specs) {
+            changes = specs;
+            for (RegionSpec s : specs) {
+                if (s.bounds() == null) continue;
+                all.put(s.name(), s.bounds());
+                infos.putIfAbsent(s.name(), new RegionSpec(s.name(), s.bounds(), null, s.priority() == null ? 0 : s.priority(), "",
+                        nobody(), nobody(), Map.of()));
+            }
+        }
+
+        @Override
+        public void remove(String world, java.util.Collection<String> names) {
+            all.keySet().removeAll(names);
+        }
+
+        final Map<String, List<Box>> pieces = new HashMap<>();
+
+        @Override
+        public List<Box> pieces(String world, String name) {
+            return pieces.getOrDefault(name, List.of());
+        }
+
+        @Override
+        public void setPieces(String world, String name, List<Box> boxes) {
+            pieces.put(name, List.copyOf(boxes));
+        }
+
+        @Override
+        public Map<String, String> flags() {
+            return new java.util.TreeMap<>(Map.of("pvp", "allow|deny", "entry", "allow|deny", "entry-deny-message", "string"));
+        }
+
+        @Override
+        public boolean bypasses(UUID actor, String world) {
+            return bypass;
+        }
+    }
+
+    private FakeRegions regions() {
+        FakeRegions fake = new FakeRegions();
+        service.setGuard(fake, false);
+        return fake;
+    }
+
+    @Test
+    void worldguardToolIsListedOnlyWhereItWorks() {
+        assertFalse(registry.all().stream().filter(t -> t.name().equals("worldguard")).findFirst().orElseThrow().listed());
+        assertTrue(error("worldguard", "{\"flags\":\"\"}").contains("not installed"));
+        regions();
+        ToolRegistry with = new ToolRegistry(service, Logger.getAnonymousLogger());
+        Tools.registerAll(with, service);
+        Tool tool = with.all().stream().filter(t -> t.name().equals("worldguard")).findFirst().orElseThrow();
+        assertTrue(tool.listed());
+        int chars = tool.description().length() + tool.inputSchema().toString().length();
+        assertTrue(chars <= 1500, "the worldguard tool costs " + chars + " characters in every session");
+        service.setRegionEdits(false);
+        assertTrue(error("worldguard", "{\"remove\":[\"shop\"]}").contains("worldguard.edit"));
+    }
+
+    @Test
+    void makesAndChangesRegions() {
+        FakeRegions fake = regions();
+        UUID ann = UUID.randomUUID(), bob = UUID.randomUUID();
+        JsonObject made = call("worldguard", "{\"set\":[{\"name\":\"town\",\"region\":[0,60,0,50,70,50],\"y\":\"full\",\"priority\":1,\"owners\":[\"" + ann
+                + "\",\"g:Mods\"],\"flags\":{\"PVP\":\"deny\",\"entry\":null}},{\"name\":\"tri\",\"points\":[[200,200],[210,200],[200,210]],\"parent\":null}]}").data();
+        assertEquals(2, made.get("created").getAsInt());
+        assertFalse(made.has("same_priority_overlaps"), made.toString());
+        RegionSpec town = fake.changes.get(0), tri = fake.changes.get(1);
+        assertEquals(Box.of(new Vec3(0, 0, 0), new Vec3(50, 255, 50)), town.bounds());
+        assertEquals(java.util.Set.of(ann), town.owners().players());
+        assertEquals(java.util.Set.of("mods"), town.owners().groups());
+        assertNull(town.members());
+        assertNull(town.parent());
+        assertEquals("deny", town.flags().get("pvp"));
+        assertTrue(town.flags().containsKey("entry") && town.flags().get("entry") == null);
+        assertEquals("", tri.parent());
+        assertEquals(Box.of(new Vec3(200, 0, 200), new Vec3(210, 255, 210)), tri.bounds());
+
+        fake.infos.put("shop", new RegionSpec("shop", fake.all.get("shop"), null, 3, "spawn",
+                new RegionSpec.Members(java.util.Set.of(ann), java.util.Set.of("old"), java.util.Set.of("mods")), FakeRegions.nobody(), Map.of("pvp", "allow")));
+        JsonObject changed = call("worldguard", "{\"set\":{\"name\":\"shop\",\"owners\":[\"+" + bob + "\",\"-" + ann + "\",\"-Old\"],\"flags\":{\"pvp\":\"deny\",\"entry\":\"deny\"}}}").data();
+        assertEquals("{\"changed\":1,\"was\":[{\"name\":\"shop\",\"owners\":[\"" + ann + "\",\"old\",\"g:mods\"],\"flags\":{\"pvp\":\"allow\"},\"flags_not_set\":[\"entry\"]}]}",
+                changed.toString());
+        RegionSpec.Members owners = fake.changes.get(0).owners();
+        assertEquals(java.util.Set.of(bob), owners.players());
+        assertEquals(java.util.Set.of(), owners.names());
+        assertEquals(java.util.Set.of("mods"), owners.groups());
+        assertNull(fake.changes.get(0).bounds());
+
+        call("worldguard", "{\"set\":[{\"name\":\"shop\",\"y\":[70,0]}]}");
+        assertEquals(Box.of(new Vec3(100, 0, 100), new Vec3(110, 70, 110)), fake.changes.get(0).bounds());
+    }
+
+    @Test
+    void regionMistakesAreNamed() {
+        regions();
+        assertTrue(error("worldguard", "{}").contains("exactly one of"));
+        assertTrue(error("worldguard", "{\"set\":[{\"name\":\"a\",\"reigon\":1}]}").startsWith("set[0]: unknown argument \"reigon\""));
+        assertTrue(error("worldguard", "{\"set\":[{\"name\":\"a\",\"points\":[[0,0],[1,1]]}]}").contains("3 to 500"));
+        assertTrue(error("worldguard", "{\"set\":[{\"name\":\"shop\",\"owners\":[\"+a\",\"b\"]}]}").contains("either the whole list or only"));
+        assertTrue(error("worldguard", "{\"set\":[{\"name\":\"shop\",\"flags\":{\"console-command-on-entry\":[\"op Bob\"]}}]}").contains("only be set in game"));
+        assertTrue(error("worldguard", "{\"remove\":[\"nowhere\"]}").contains("no region 'nowhere'"));
+        assertTrue(error("worldguard", "{\"show\":[\"nowhere\"]}").contains("no region 'nowhere'"));
+    }
+
+    @Test
+    void overlapsAtTheSamePriorityAreReported() {
+        regions();
+        JsonObject out = call("worldguard", "{\"set\":[{\"name\":\"plot\",\"region\":[0,60,0,5,70,5]}]}").data();
+        assertEquals("{\"plot\":[\"spawn\"]}", out.getAsJsonObject("same_priority_overlaps").toString());
+    }
+
+    @Test
+    void showsAndRemovesRegions() {
+        FakeRegions fake = regions();
+        String shop = "{\"name\":\"shop\",\"region\":[100,60,100,110,80,110]}";
+        assertEquals("{\"regions\":[" + shop + "]}", call("worldguard", "{\"show\":[\"shop\"]}").data().toString());
+        assertEquals("{\"regions\":[" + shop + "]}", call("worldguard", "{\"show\":[105,60,105,300,60,300]}").data().toString());
+        assertEquals("{\"flags\":{\"entry\":\"allow|deny\",\"entry-deny-message\":\"string\"}}", call("worldguard", "{\"flags\":\"entry\"}").data().toString());
+        assertEquals("{\"removed\":1,\"was\":[" + shop + "]}", call("worldguard", "{\"remove\":\"shop\"}").data().toString());
+        assertEquals(java.util.Set.of("spawn"), fake.all.keySet());
+    }
+
+    @Test
+    void signsSayWhatAndWhere() {
+        assertEquals("Etage 3 | VIP", Signs.text(new String[]{"§8Etage 3", " ", "VIP", null}));
+        assertEquals("east-southeast", Signs.facing("oak_sign[rotation=13]"));
+        assertEquals("south", Signs.facing("oak_sign"));
+        assertEquals("west", Signs.facing("oak_wall_sign[facing=west]"));
+        assertEquals("north", Signs.facing("oak_wall_sign"));
+        assertArrayEquals(new double[]{-1, 0, 0}, Directions.vector("west"));
+        assertArrayEquals(new double[]{0, -1, 0}, Directions.vector("Down"));
+        assertThrows(EditException.class, () -> Directions.vector("left"));
+        for (int r = 0; r < 16; r++) {
+            double[] v = Directions.vector(Directions.name(r));
+            assertEquals(r, Math.floorMod(Math.round(Math.atan2(-v[0], v[2]) * 8 / Math.PI), 16));
+        }
+        assertTrue(error("read_region", "{\"region\":[0,0,0,1,1,1],\"search\":\"x\"}").contains("mode=signs"));
+    }
+
+    @Test
+    void regionsFollowSpaces() {
+        FakeRegions fake = regions();
+        // A floating tube of stone along x, empty inside.
+        for (int x = 200; x <= 240; x++) for (int y = 60; y <= 64; y++) for (int z = 0; z <= 4; z++) {
+            if (y == 60 || y == 64 || z == 0 || z == 4 || x == 200 || x == 240) world.put(new Vec3(x, y, z), "stone");
+        }
+        String set = "{\"within\":[190,50,-10,250,74,14],\"walls\":1%s,\"set\":[{\"name\":\"hall\",\"space\":[202,61,2],\"priority\":4},"
+                + "{\"name\":\"vault\",\"borders\":[{\"at\":[220,61,2],\"out\":\"west\"}],\"flags\":{\"pvp\":\"deny\"}},"
+                + "{\"name\":\"shop\",\"priority\":1}]}";
+        JsonObject test = call("worldguard", set.formatted(",\"test\":true")).data();
+        assertEquals(List.of("hall", "vault"), List.copyOf(test.getAsJsonObject("spaces").keySet()));
+        assertEquals(2, test.get("would_create").getAsInt());
+        assertFalse(fake.all.containsKey("vault"), "a test makes nothing");
+        assertEquals(2, call("worldguard", set.formatted("")).data().get("created").getAsInt());
+        assertTrue(fake.all.get("vault").min().x() >= 218 && fake.all.get("hall").max().x() < 220);
+        assertEquals(4, fake.changes.get(0).priority());
+        assertEquals("deny", fake.changes.get(1).flags().get("pvp"));
+        assertNull(fake.changes.get(2).bounds());
+
+        String one = "{\"within\":[190,50,-10,250,74,14],\"set\":{\"name\":\"a\",%s}}";
+        assertTrue(error("worldguard", one.formatted("\"space\":[220,60,2]")).contains("solid block, not air in the space; the nearest air is [220,"));
+        assertTrue(error("worldguard", one.formatted("\"space\":[220,62,2],\"y\":\"full\"")).contains("takes no"));
+        assertTrue(error("worldguard", one.formatted("\"space\":[220,72,2]")).contains("in the open"));
+        assertTrue(error("worldguard", one.formatted("\"space\":[0,72,2]")).contains("is outside"));
+        assertTrue(error("worldguard", "{\"set\":{\"name\":\"a\",\"space\":[220,62,2]}}").contains("needs \"within\""));
+        assertTrue(error("worldguard", "{\"remove\":[\"shop\"],\"test\":true}").contains("go with"));
+        assertTrue(fake.all.containsKey("shop"));
+    }
+
+    /** With protection on, changing the region would be the way around it. */
+    @Test
+    void protectionCannotBeLiftedByChangingTheRegion() {
+        FakeRegions fake = new FakeRegions();
+        service.setGuard(fake, true);
+        assertTrue(error("worldguard", "{\"remove\":[\"spawn\"]}").contains("worldguard.region.bypass.world"));
+        assertTrue(error("worldguard", "{\"set\":[{\"name\":\"hole\",\"region\":[0,0,0,1,1,1]}]}").contains("worldguard.region.bypass.world"));
+        assertEquals(2, fake.all.size());
+        fake.bypass = true;
+        assertEquals(1, call("worldguard", "{\"remove\":[\"spawn\"]}").data().get("removed").getAsInt());
+    }
+
+    @Test
+    void regionsStayInTheBuildZone() {
+        PluginConfig zoned = new PluginConfig(4000, 2_000_000L, 262_144L, 0, 30, List.of(), "world",
+                Box.of(new Vec3(90, 60, 90), new Vec3(200, 70, 200)), List.of(), true, "", "", null, null, null);
+        BuildService in = new BuildService(null, new FakeBridge(), zoned, dataDir);
+        in.setGuard(new FakeRegions(), false);
+        in.checkRegionEdit(caller, List.of(Box.of(new Vec3(100, 0, 100), new Vec3(110, 255, 110))));
+        assertThrows(EditException.class, () -> in.checkRegionEdit(caller, List.of(Box.of(new Vec3(0, 60, 0), new Vec3(1, 61, 1)))));
+        assertThrows(EditException.class, () -> in.checkRegionEdit(caller, java.util.Arrays.asList((Box) null)));
     }
 
     @Test

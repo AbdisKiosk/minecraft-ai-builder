@@ -92,6 +92,7 @@ public final class AIBuilderPlugin extends JavaPlugin {
             try {
                 RegionGuard guard = loadGuard();
                 service.setGuard(guard, protect);
+                service.setRegionEdits(getConfig().getBoolean("worldguard.edit", true));
                 getLogger().info("Claude sees the regions of " + guard.name()
                         + (protect ? " and keeps out of those the acting player may not build in." : "."));
             } catch (ReflectiveOperationException | LinkageError e) {

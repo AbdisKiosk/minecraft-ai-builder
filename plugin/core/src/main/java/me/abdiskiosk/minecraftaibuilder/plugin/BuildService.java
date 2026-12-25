@@ -78,6 +78,7 @@ public final class BuildService {
     private final MemoryGuard memory;
     private volatile RegionGuard guard;
     private volatile boolean protect;
+    private volatile boolean regionEdits = true;
     /** What the plan of the server's owner on the panel allows; a panel that does not say allows both. */
     private volatile boolean planReview = true;
     private volatile boolean planProtect = true;
@@ -127,6 +128,16 @@ public final class BuildService {
     /** @return WorldGuard's regions, or null */
     public RegionGuard guard() {
         return guard;
+    }
+
+    /** @param allowed whether Claude may make, change and remove WorldGuard regions (worldguard.edit) */
+    public void setRegionEdits(boolean allowed) {
+        this.regionEdits = allowed;
+    }
+
+    /** True when WorldGuard is there and Claude may change its regions. */
+    public boolean regionEdits() {
+        return guard != null && regionEdits;
     }
 
     /** True when edits keep out of WorldGuard regions the acting player may not build in. */
@@ -1082,6 +1093,37 @@ public final class BuildService {
         checkGuard(caller, bounds);
         String problem = outsideHeight(caller, bounds, what);
         if (problem != null) throw new EditException(problem);
+    }
+
+    /**
+     * Throws unless the caller may change WorldGuard regions covering {@code reach}; a null box is the whole world.
+     * While worldguard.protect is on, only a player whom the regions do not hold back may: anyone else could lift the
+     * protection by changing the region.
+     */
+    public void checkRegionEdit(Caller caller, List<Box> reach) {
+        if (!regionEdits()) throw new EditException("changing regions is off; set worldguard.edit: true in config.yml");
+        checkPlan();
+        if (reviewOn()) {
+            throw new EditException("regions cannot be changed while review is on: they would skip the draft a person approves."
+                    + " Say which region to make, so someone can do it in game.");
+        }
+        checkWorld(caller.world());
+        if (protects() && !guard.bypasses(caller.id(), caller.world())) {
+            throw new EditException("worldguard.protect is on, so regions are only changed for an online player with worldguard.region.bypass."
+                    + caller.world() + ", which " + caller.name() + (caller.isPlayer() ? " does not have" : " is not; pass \"player\""));
+        }
+        Box zone = config.zone();
+        if (zone == null) return;
+        for (Box box : reach) {
+            if (box == null) throw new EditException("the world-wide region reaches outside the build zone");
+            // Regions are often as high as the world, so only the ground counts.
+            checkZone(caller.world(), box.withY(zone.min().y(), zone.min().y()));
+        }
+    }
+
+    /** A line in the server log, for changes the history does not keep. */
+    public void log(String line) {
+        if (plugin != null) plugin.getLogger().info(line);
     }
 
     private void checkZone(String world, Box bounds) {

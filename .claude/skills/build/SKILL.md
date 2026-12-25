@@ -124,6 +124,27 @@ Every subagent starts by paying for its own context, and a changed requirement c
 - Ask for one short final report (region, what was built, what `check_region` still shows), no progress messages.
 - Use a smaller model for checking and read-only work.
 
-## 7. When something is off
+## 7. WorldGuard regions
+Only when the server has the `worldguard` tool. Make or change regions when the player asks for protection or rules ("nobody may build here", "no pvp in the arena"), not on your own after a build; offer it instead.
+- Take the box from the `selection`, an "@area" or what you just built plus a margin. Protect ground with `"y": "full"`, or people dig in from below; use a real `y` range for floors of one building.
+- A new region already keeps everyone but its owners and members from building. Do not set `build: deny`: it locks the owners out too. A public place where all may build is `build: allow`; doors and buttons for visitors are `use: allow`, chests `chest-access: allow`.
+- A plot inside a town needs a higher `priority` than the town, or the town as `parent` (then the town's owners and members count in the plot). `same_priority_overlaps` in a result means this is missing.
+- Many plots: one `set` with all of them, sharing a `parent` that carries the flags.
+- Caves, mines, tunnels, rooms, anything a box does not fit: let the region follow the space (`space`, `borders`) instead of stacking boxes by hand. It takes the air around a point, with its walls.
+  - Learn the layout first, from whatever this server uses: `read_region` `mode=signs` (work out from the texts what they mean and which are entrances), markers, areas, renders, or the player. Do not assume a naming scheme; name regions as the player or the existing regions do.
+  - A `border` is one opening and `out` is the way that leaves the space: a sign at an entrance usually faces those who come in, so its `facing` is `out`. Use `up`/`down` for floors joined by a shaft or stairs. Without a border two spaces meet halfway, which is fine for a doorway.
+  - Put all neighbouring spaces in one call: one alone runs on into the next until a border stops it.
+  - `test=true` first, and compare the results: `spills`, or far more `air` than its neighbours, means it leaked out through an opening. Add a border there or a `within`. When you cannot tell where a space should end, ask.
+  - Under open sky (a quarry, a courtyard) nothing encloses it: give that region its own `within`.
+  Members, flags and priority set on such a region count in all of it.
+- `show` the region before changing members or flags you did not set. There is no undo: `was` in a result holds the old settings, so `set` it again to take a change back (`flags_not_set` are cleared with null).
+- Say which regions you made, who can build there and which flags are on.
+
+```json
+{"set": [{"name": "town", "region": "@town", "y": "full", "owners": ["Ann"], "flags": {"pvp": "deny", "creeper-explosion": "deny", "greeting": "Welcome to town"}},
+         {"name": "plot-1", "region": [104, 60, -20, 112, 90, -14], "priority": 10, "members": ["Bob"]}]}
+```
+
+## 8. When something is off
 - `undo` reverts the last `build` call. A result with `"status": "running"` is still working: poll `job_status`.
 - With several players online, pass `player`; without it calls act as the console and `~` coordinates and selections fail.

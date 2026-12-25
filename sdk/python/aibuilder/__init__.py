@@ -159,6 +159,34 @@ class Builder:
         """
         return self.call("decorate", items=items, origin=_pos(origin) if origin is not None else None, remove=remove)
 
+    # ---- WorldGuard regions (run immediately; not undoable) ----
+
+    def regions(self, where) -> list[dict]:
+        """Settings of WorldGuard regions: a list of names, or every region touching a box, "selection" or "@name"."""
+        return self.call("worldguard", show=where)["regions"]
+
+    def signs(self, region, search: str | None = None) -> list[dict]:
+        """Signs with a text as {"at", "text", "facing"}, "wall" for wall signs; at most 100, `search` narrows them."""
+        return self.call("read_region", region=region, mode="signs", search=search)["signs"]
+
+    def set_regions(self, *regions: dict, within=None, walls: int | None = None, test: bool | None = None) -> dict:
+        """Creates WorldGuard regions, or changes only the fields given of existing ones; at most 100, all or none.
+
+        Each is {"name", "region" or "points" [[x, z], ...], "y" ([min, max] or "full"), "priority", "parent",
+        "owners", "members", "flags"}. Owners and members are players or "g:group"; a list replaces the old one, and
+        ["+Ann", "-Bob"] adjusts it. Flags look like {"pvp": "deny", "entry-group": "non_members"}, None clears one.
+        Instead of a box a region can follow a space of any form (a cave, a room, a quarry): "space" ([x, y, z] or
+        several points in it) and/or "borders" [{"at", "out": "west" or "up"..., "radius": 10}] where it ends, and a
+        "within" of its own. That needs `within`, a region around all the spaces; `walls` is how much wall belongs to
+        them (default 2). test=True only reports.
+        Returns {"created": n, "changed": n, "was": [what the changed fields were], ...}.
+        """
+        return self.call("worldguard", set=list(regions), within=within, walls=walls, test=test)
+
+    def remove_regions(self, *names: str) -> dict:
+        """Removes WorldGuard regions; "was" in the result holds them in the form set_regions takes."""
+        return self.call("worldguard", remove=list(names))
+
     def tell(self, message: str, teleport: Vec | str | None = None) -> dict:
         """Chat message (max 256 characters) to the acting player, or to everyone when the console acts; runs now.
 

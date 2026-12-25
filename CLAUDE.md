@@ -8,7 +8,7 @@ the requests down that connection.
 
 ## Layout
 `plugin/` is a self-contained Gradle build (run `./gradlew` there) with four modules:
-- `plugin/common/`: pure Java. Op model, blueprint format (and `StateFlip` for mirrored copies), region summary/encoding, region lint (`RegionLint`, `BlockTraits`), generators that save Claude from listing blocks (`Roofs`, `Lighting`, `Halves`, `Terrain`), PNG renderer (`IsoRenderer`, with the textures of `BlockTextures` through `Sprites`; they are the openly licensed Pixel Perfection's, CC BY-SA 4.0, credited in `TEXTURES-LICENSE.txt` beside them), `Blend` (`noise:` and `gradient:` patterns, which both bridges place), `WorldEditBridge` contract, edit history diffs (`RegionSnapshot`, `BlockDiff`), drafts (`Draft`, `DryRunStore`, `PreviewHandle`), region transfer (`StateArrays`), the map's region-file reader (`map/`: `RegionFile`, `Nbt`, `ChunkColumns`, `MapRaster`) and the relay frame names (`RelayProtocol`), which the plugin shares with the panel's `hub.ts`. Unit tested.
+- `plugin/common/`: pure Java. Op model, blueprint format (and `StateFlip` for mirrored copies), region summary/encoding, region lint (`RegionLint`, `BlockTraits`), generators that save Claude from listing blocks (`Roofs`, `Lighting`, `Halves`, `Terrain`), spaces such as caves and rooms found from a point (`Spaces`), PNG renderer (`IsoRenderer`, with the textures of `BlockTextures` through `Sprites`; they are the openly licensed Pixel Perfection's, CC BY-SA 4.0, credited in `TEXTURES-LICENSE.txt` beside them), `Blend` (`noise:` and `gradient:` patterns, which both bridges place), `WorldEditBridge` contract, edit history diffs (`RegionSnapshot`, `BlockDiff`), drafts (`Draft`, `DryRunStore`, `PreviewHandle`), region transfer (`StateArrays`), the map's region-file reader (`map/`: `RegionFile`, `Nbt`, `ChunkColumns`, `MapRaster`) and the relay frame names (`RelayProtocol`), which the plugin shares with the panel's `hub.ts`. Unit tested.
   `design/` holds the generators that design by themselves: `Styles` (ten styles, each part with fallbacks down to 1.8), `Facade`, `RoofShape`, `Building`,
   `Furnish`, `Outdoors` (paths, planting), `StarterAssets` and `DesignLint` (`check_region checks=design`). `DesignOnLegacyTest` checks that all of it names only blocks 1.8.8 has.
   Set `PICTURES=<dir>` when running `:common:test --tests '*design*'` to look at what they make.
@@ -17,6 +17,15 @@ the requests down that connection.
   `WorldGuardGuard` (in both bridges, WorldGuard 7 / 6.1+) implements `common`'s `RegionGuard`: get_context lists WorldGuard
   regions and "@name" resolves them. With `worldguard.protect` on, `BuildService` also refuses edits where WorldGuard would stop
   the acting player from building, asking WorldGuard once per cell `GuardScan` cuts the box into.
+  The `worldguard` tool (`tools/Regions`, listed only when WorldGuard is hooked and `worldguard.edit` is on) makes, changes,
+  shows and removes regions as `RegionSpec`s. `BuildService#checkRegionEdit` gates it: not under review, and with protection on
+  only for a player with the bypass permission. Flag values go through `Flag#unmarshal`, as WorldGuard's own file does; its
+  `parseInput` and profile classes differ between versions, so do not use them.
+  A region can follow a space instead of a box (`space`/`borders`; `tools/SpaceShapes`, the algorithm in `common`'s `Spaces`).
+  It knows only points, openings and limits: what signs, names or levels mean on a server is for Claude to work out
+  (`read_region` mode=signs), never for the plugin. WorldGuard has no such shape, so it is many cuboids: "hall" and its pieces
+  "hall_2", ... (`RegionSpec#pieces`), which the guards show, change and remove as one region. Boxes it replaces or removes go
+  to `plugins/AIBuilder/region-backups/`.
 - `plugin/bridge-we6/`: WorldEdit 6.1 (MC 1.8 → 1.12). Modern block states are mapped to legacy id:data via `LegacyBlockTable`, loaded from
   `legacy-blocks.txt`, which `tools/gen_legacy_blocks.py` generates from WorldEdit 7's `legacy.json`. Re-run it only to change aliases, hints or defaults.
 - `plugin/core/`: the plugin itself. MCP endpoint (JSON-RPC handling only, no listener), tools, `BuildService` (threading, limits, jobs, progress events), `History` (per-job block diffs, render, revert), `Drafts` (review mode, approve/reject, promote export/import), `Lessons` (lessons.json: lessons Claude reads in get_context, feedback from the panel), `tools/DesignOps` and `tools/Guide` (the design ops' arguments and the `guide` tool's topics), `map/WorldMap` (the panel's map tiles, drawn from region files on disk, and its marked areas), `AssetLibrary` (the caller's panel assets for `paste` by name and `save_blueprint`, with a disk cache), `relay/RelayClient` (outbound WebSocket to the panel and the plugin's only transport, JDK only, on its own `WebSocketClient`; its test runs against `FakePanel`). Compiled against spigot-api 1.8.8.

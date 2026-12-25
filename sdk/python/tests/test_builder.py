@@ -52,6 +52,21 @@ class SaveBlueprint(unittest.TestCase):
         self.assertEqual(body, {"name": "door", "region": self.region, "description": "oak door, 2 high"})
 
 
+class Regions(unittest.TestCase):
+    def test_set_keeps_none_inside_a_region(self):
+        url, body = sent(lambda b: b.set_regions({"name": "castle", "flags": {"pvp": None}}))
+        self.assertEqual(url, "https://panel.example/s/abc/api/worldguard")
+        self.assertEqual(body, {"set": [{"name": "castle", "flags": {"pvp": None}}]})
+
+    def test_follow_a_space(self):
+        _, body = sent(lambda b: b.set_regions({"name": "hall", "space": [1, 2, 3]}, within=[0, 0, 0, 9, 9, 9], test=True))
+        self.assertEqual(body, {"set": [{"name": "hall", "space": [1, 2, 3]}], "within": [0, 0, 0, 9, 9, 9], "test": True})
+
+    def test_remove(self):
+        _, body = sent(lambda b: b.remove_regions("a", "b"))
+        self.assertEqual(body, {"remove": ["a", "b"]})
+
+
 class Paste(unittest.TestCase):
     def queued(self, **kwargs):
         b = Builder(url="https://panel.example/s/abc", token="aibc_test")
