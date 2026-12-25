@@ -42,6 +42,10 @@ public interface WorldEditBridge {
     /** @return number of steps actually undone */
     int undo(UUID actor, int steps);
 
+    /** Drops the console's undo history, which WorldEdit otherwise keeps in the heap until the server stops. */
+    default void forgetConsoleUndo() {
+    }
+
     /**
      * Reads the block states in {@code box}, without the {@code minecraft:} namespace.
      * Index order is y, then z, then x (see {@link RegionCodec#index}).

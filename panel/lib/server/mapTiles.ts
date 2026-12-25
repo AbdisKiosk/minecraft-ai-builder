@@ -76,13 +76,16 @@ export class TileCache {
   }
 }
 
+// Small, because a tile that falls out costs little: browsers keep tiles by version and the plugin has them on disk.
+const DEFAULT_MB = 64;
+
 // Route bundles each load their own copy of this module (as with hub.ts), so the cache lives on globalThis.
 const g = globalThis as { __aibTiles?: TileCache };
 
 export function tileCache(): TileCache {
   if (!g.__aibTiles) {
-    const mb = Number(process.env.MAP_CACHE_MB || 256);
-    g.__aibTiles = new TileCache((Number.isFinite(mb) && mb > 0 ? mb : 256) * 1024 * 1024);
+    const mb = Number(process.env.MAP_CACHE_MB || DEFAULT_MB);
+    g.__aibTiles = new TileCache((Number.isFinite(mb) && mb > 0 ? mb : DEFAULT_MB) * 1024 * 1024);
   }
   return g.__aibTiles;
 }

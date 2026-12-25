@@ -197,9 +197,9 @@ public final class Decorator {
     }
 
     /**
-     * Resolves an item name through reflection on purpose: modern servers rewrite a plugin's direct
-     * {@code Material} lookups to legacy names when its plugin.yml has no api-version (this one must not, to load
-     * on 1.8), while a reflective call is left alone and so sees this server's real item names.
+     * Resolves an item name through reflection on purpose: modern servers rewrite the {@code Material} calls of a
+     * plugin compiled against an old API, while a reflective call is left alone and so sees this server's real item
+     * names.
      */
     static Material material(String name) {
         Material m;

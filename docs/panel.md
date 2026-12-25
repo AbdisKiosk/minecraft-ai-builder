@@ -361,6 +361,8 @@ Settings live under `history:` in the plugin's `config.yml`:
 Limits:
 
 - Only block states are recorded. Sign text, chest contents, item frames and armor stands (`decorate`) are not.
+- While nobody is online, edits are the console's, and WorldEdit's undo steps for them are freed after an hour without
+  edits (`limits.undo-idle-minutes`). `undo` then says so; revert those edits from the history here.
 - Calls to the `undo` tool are not recorded (with review on, undo only changes the draft).
 - Two edits running at the same time over the same blocks each see the other's changes.
 
@@ -409,7 +411,7 @@ Since 26.1 worlds keep their chunks in `dimensions/<namespace>/<name>/region`; w
 old folder too, the map reads whichever the server wrote to last. The side panel shows which folder that is.
 
 Tiles are versioned by their region file's time stamp. The plugin caches them in `plugins/AIBuilder/map/` and draws a
-tile again only when its region changes; the panel keeps them in memory (`MAP_CACHE_MB`, default 256) and the browser
+tile again only when its region changes; the panel keeps them in memory (`MAP_CACHE_MB`, default 64) and the browser
 caches each version for good, so a tile crosses the relay once per change. Region files lag behind the world until the
 server saves, so chunks an edit job changed are drawn from a snapshot of the loaded chunk until it unloads: Claude's
 builds show at once, players' changes after the next autosave. While a server is offline the panel shows the last map

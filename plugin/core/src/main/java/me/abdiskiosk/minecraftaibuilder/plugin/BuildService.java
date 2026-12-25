@@ -540,7 +540,34 @@ public final class BuildService {
     /** With review on, takes the newest edits out of the caller's world's draft instead of using WorldEdit's undo. */
     public int undo(Caller caller, int steps) {
         if (reviewOn()) return drafts.undo(caller.world(), steps);
+        IdleUndo idle = idleUndo;
+        if (idle != null) idle.used(System.currentTimeMillis());
         return sync(() -> bridge.undo(caller.id(), steps));
+    }
+
+    /** Why undo found less than asked for, once {@link #releaseIdleUndo} ran. */
+    public static final String UNDO_RELEASED = "older edits left the undo history to free server memory; they can be reverted from the history on the panel";
+    /** Null while the undo history is kept for good. */
+    private volatile IdleUndo idleUndo;
+    private volatile boolean undoReleased;
+
+    /** Lets {@link #releaseIdleUndo} drop the console's undo history this long after the last edit. */
+    public void releaseUndoAfter(long idleMs) {
+        idleUndo = new IdleUndo(idleMs);
+    }
+
+    /** True once undo steps were dropped to free memory. */
+    public boolean undoReleased() {
+        return undoReleased;
+    }
+
+    /** Runs now and then on the server thread. A running job may have edits in the undo history not yet counted. */
+    public void releaseIdleUndo() {
+        IdleUndo idle = idleUndo;
+        if (idle == null || !running().isEmpty() || !idle.due(System.currentTimeMillis())) return;
+        bridge.forgetConsoleUndo();
+        undoReleased = true;
+        log("Freed the console's WorldEdit undo history after a while without edits; the panel's history can still revert them.");
     }
 
     private volatile Drafts drafts;
@@ -795,19 +822,24 @@ public final class BuildService {
             return;
         }
         Recorder rec = recorder;
+        IdleUndo idle = idleUndo;
         if (rec == null) {
+            if (idle != null) idle.edited(false, System.currentTimeMillis());
             finish(job, error);
             return;
         }
         Runnable record = () -> {
+            boolean recorded = false;
             try {
                 BlockDiff diff = before != null && after != null && after.done() ? RegionSnapshot.diff(before, after) : null;
                 job.phase = "done";
                 job.historyId = rec.record(provisional(job, error), diff, before == null ? null : before.boxes(),
                         diff == null ? null : after);
+                recorded = diff != null;
             } catch (RuntimeException e) {
                 plugin.getLogger().log(java.util.logging.Level.WARNING, "job " + job.id + ": could not save history", e);
             }
+            if (idle != null) idle.edited(recorded, System.currentTimeMillis());
             finish(job, error);
         };
         if (Bukkit.isPrimaryThread()) {

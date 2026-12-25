@@ -155,7 +155,9 @@ public final class Tools {
                     int steps = a.integer("steps", 1);
                     if (steps < 1 || steps > 50) throw new EditException("steps must be between 1 and 50");
                     JsonObject o = new JsonObject();
-                    o.addProperty("undone", service.undo(a.caller(), steps));
+                    int undone = service.undo(a.caller(), steps);
+                    o.addProperty("undone", undone);
+                    if (undone < steps && service.undoReleased() && !a.caller().isPlayer()) o.addProperty("note", BuildService.UNDO_RELEASED);
                     if (ambiguousCaller(a.caller())) o.addProperty("as", a.caller().name());
                     return ToolResult.of(o);
                 }));
@@ -298,7 +300,7 @@ public final class Tools {
             JsonArray players = new JsonArray();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 Block target = p.getTargetBlock((Set<Material>) null, 64);
-                JsonArray lookingAt = target != null && target.getType() != Material.AIR
+                JsonArray lookingAt = target != null && !target.getType().name().endsWith("AIR") // cave_air and void_air too
                         ? vec(new Vec3(target.getX(), target.getY(), target.getZ())) : null;
                 if (p.getUniqueId().equals(caller.id())) {
                     if (lookingAt != null) callerJson.add("looking_at", lookingAt);

@@ -18,6 +18,10 @@ limits:
   # Heap that stays free for the server itself. A read or edit that would leave less is refused with a message
   # instead of risking an out-of-memory crash; every 16x16 chunk it has to load counts as 1.5 MB.
   min-free-memory-mb: 256
+  # WorldEdit keeps the console's last 15 edits in memory for undo (about 60 MB per million blocks), and Claude edits as
+  # the console while nobody is online. After this many minutes without an edit they are freed; the panel's history can
+  # still revert them. Kept if history is off or an edit was too large for it. 0 = keep them until the server stops.
+  undo-idle-minutes: 60
   # How long a tool call waits for its job before returning "running".
   job-wait-seconds: 30
 

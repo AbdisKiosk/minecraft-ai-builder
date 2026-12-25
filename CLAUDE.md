@@ -64,6 +64,8 @@ WorldEdit's undo history (about 45 MB per million changed blocks, for the last 1
   chunks that are already loaded, a few per tick.
 - Anything new that reads or changes many blocks goes through those two paths, and an edit task must stop on any
   `Throwable`: one that keeps failing every tick pins the memory the server is short of.
+- `api-version` in `plugin.yml` stays: without it a 1.13+ server keeps about 170 MB of pre-1.13 block tables for this plugin.
+- `IdleUndo` frees the console's undo history `limits.undo-idle-minutes` after the last edit, if `History` can revert it all.
 - To test: start the dev server with `JAVA_TOOL_OPTIONS=-Xmx1g ./gradlew :core:runServer` (in `plugin/`) and sweep checks over
   terrain far from spawn; `grep OutOfMemory` in its log must find nothing.
 

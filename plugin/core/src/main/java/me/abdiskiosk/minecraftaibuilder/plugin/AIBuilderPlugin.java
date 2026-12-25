@@ -108,6 +108,11 @@ public final class AIBuilderPlugin extends JavaPlugin {
         }
         History history = config.history().enabled() ? new History(this, service, config.history()) : null;
         if (history != null) service.setRecorder(history);
+        int undoIdleMinutes = getConfig().getInt("limits.undo-idle-minutes", 60);
+        if (undoIdleMinutes > 0) {
+            service.releaseUndoAfter(undoIdleMinutes * 60_000L);
+            getServer().getScheduler().runTaskTimer(this, service::releaseIdleUndo, 1200L, 1200L);
+        }
         drafts = new Drafts(service, config.drafts(), config.history(), getLogger());
         service.setDrafts(drafts);
         if (config.drafts().review()) {

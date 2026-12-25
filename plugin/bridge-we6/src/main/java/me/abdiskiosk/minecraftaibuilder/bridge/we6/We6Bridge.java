@@ -206,6 +206,11 @@ public final class We6Bridge implements WorldEditBridge {
     }
 
     @Override
+    public void forgetConsoleUndo() {
+        owner(null).session().clearHistory();
+    }
+
+    @Override
     public String[] read(String worldName, Box box) {
         World world = world(worldName);
         String[] out = new String[(int) box.volume()];

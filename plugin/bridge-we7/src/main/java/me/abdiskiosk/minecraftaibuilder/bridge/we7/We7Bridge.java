@@ -193,6 +193,11 @@ public final class We7Bridge implements WorldEditBridge {
     }
 
     @Override
+    public void forgetConsoleUndo() {
+        session(actor(null)).clearHistory();
+    }
+
+    @Override
     public String[] read(String worldName, Box box) {
         World world = world(worldName);
         String[] out = new String[(int) box.volume()];
