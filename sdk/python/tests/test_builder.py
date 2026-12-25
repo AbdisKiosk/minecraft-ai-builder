@@ -75,5 +75,24 @@ class Paste(unittest.TestCase):
                 self.queued(**kwargs)
 
 
+class Design(unittest.TestCase):
+    def queued(self, call):
+        b = Builder(url="https://panel.example/s/abc", token="aibc_test")
+        call(b)
+        return b._ops[-1]
+
+    def test_building_sends_only_what_was_given(self):
+        op = self.queued(lambda b: b.building([0, 65, 0, 12, 65, 8], "nordic", floors=2, wings=[[7, 8, 12, 14]], roles={"wall": "bricks"}))
+        self.assertEqual(op, {"op": "building", "region": [0, 65, 0, 12, 65, 8], "style": "nordic", "floors": 2, "door": "south",
+                              "wings": [[7, 8, 12, 14]], "roles": {"wall": "bricks"}})
+        self.assertIs(self.queued(lambda b: b.building([0, 65, 0, 12, 65, 8], "nordic", chimney=False))["chimney"], False)
+
+    def test_path_and_starter_piece(self):
+        op = self.queued(lambda b: b.path([(0, 64, 0), "@gate"], style="nordic", lights=8))
+        self.assertEqual(op, {"op": "path", "points": [[0, 64, 0], "@gate"], "width": 3, "style": "nordic", "lights": 8})
+        op = self.queued(lambda b: b.paste(name="well", style="nordic", at=(0, 64, 0)))
+        self.assertEqual((op["name"], op["style"], op["at"]), ("well", "nordic", [0, 64, 0]))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -160,6 +160,16 @@ Both take the same Messages API, so one loop serves both (`lib/server/chat/provi
 - **Prompt.** The plugin's own instructions (from its MCP `initialize`) and this repository's `build` and
   `build-style` skills, without their parts about scripts and subagents: the chat has no shell
   (`lib/server/chat/prompt.ts`). It is fixed by a chat's first turn, so later requests reuse the prompt cache.
+- **Pictures.** A message can carry three pictures (JPEG, PNG, WebP; the page scales them to 1024 pixels a side), as an
+  example of what to build. They are stored with the chat and sent to its provider with every later message, like the
+  rest of the conversation. Only models that see images take them; on a change to one that does not, each becomes a note.
+- **Style, size and detail** are pickers on a new chat. What is picked is added to the message as a line the user sees.
+  The styles are the plugin's (`Styles.java`); a test compares the two lists.
+- **Review.** With **Review and improve the build** on (the default, kept per browser), a turn that built something ends
+  with a second look (`lib/server/chat/review.ts`): the panel runs `check_region`, with `checks=design` too, and takes three
+  renders, one request with a clean context and no tools names at most six fixes, and the builder gets up to 12 requests to make them.
+  Once per message, not for builds over 160 blocks wide, and it uses tokens or credits like the rest of the turn. The
+  plugin says where a call built in the result's `_meta.built`, which the model never sees. In the API it is off unless the message says `"review": true`.
 - **Turns.** A turn runs on the panel, not in the request that started it (`lib/server/chat/runs.ts`): closing the
   page does not stop a build, and the page follows a turn over server-sent events that replay from the turn's start.
   **Stop** ends it at once while the model writes, and after the running tool call otherwise. A turn asks the model at most
@@ -180,9 +190,9 @@ Both take the same Messages API, so one loop serves both (`lib/server/chat/provi
 | `PUT/DELETE /api/account/api-keys/<provider>` | save `{key}` (after the provider accepts it) or remove the key |
 | `GET /api/chat-models` | the models per source: `{models: {anthropic, openrouter, credits?}, stale}` |
 | `GET /api/servers/<id>/chats` | the caller's chats there; `providers` they can pay with (their keys' providers, then `credits`); `credits`, their balance |
-| `POST /api/servers/<id>/chats` | a new chat from its first message `{text, provider?, model?}`; `provider` may be `credits` |
-| `GET/POST/DELETE /api/servers/<id>/chats/<chat>` | the chat as the page shows it; the next message `{text, model?}`; delete |
-| `GET /api/servers/<id>/chats/<chat>/events` | the running turn's events: `text`, `tool`, `result`, `usage`, `cost`, `end` |
+| `POST /api/servers/<id>/chats` | a new chat from its first message `{text, images?, review?, provider?, model?}`, `images` being up to three `{type, data}` in base64; `provider` may be `credits` |
+| `GET/POST/DELETE /api/servers/<id>/chats/<chat>` | the chat as the page shows it; the next message `{text, images?, review?, model?}`; delete |
+| `GET /api/servers/<id>/chats/<chat>/events` | the running turn's events: `text`, `tool`, `result`, `reviewing`, `review`, `usage`, `cost`, `end` |
 | `POST /api/servers/<id>/chats/<chat>/stop` | stop the running turn |
 
 ### Credits
@@ -376,6 +386,11 @@ downloads each version from Mojang once, checks it against Mojang's SHA-1 and ke
 `minecraft/client/`; it serves it only to signed-in users, and no Minecraft assets are bundled with AIBuilder. The
 browser also caches the jar (roughly 30 MB, depending on the version). Servers before 1.13 use the 1.13.2 client's
 models for their translated block states.
+
+The pictures the plugin renders use none of this. Their block textures ship in the plugin jar and come from Pixel Perfection
+Fidelity and Pixel Perfection Legacy, both based on XSSheep's Pixel Perfection and licensed CC BY-SA 4.0
+(`TEXTURES-LICENSE.txt` in the jar; the terms page credits them). Each is shifted to the mean colour its
+block has in the game, so the AI picks a palette by true colours; the patterns are the pack's.
 
 ## Map
 

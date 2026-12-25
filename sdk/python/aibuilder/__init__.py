@@ -225,7 +225,8 @@ class Builder:
         return self._queue("blocks", blocks=[list(i) for i in items], origin=_pos(origin) if origin else None)
 
     def paste(self, blueprint: dict | str | os.PathLike | None = None, origin: Vec | None = None,
-              rotation: int = 0, name: str | None = None, at: Vec | None = None, facing: str | None = None):
+              rotation: int = 0, name: str | None = None, at: Vec | None = None, facing: str | None = None,
+              style: str | None = None):
         """Queues a blueprint paste: a dict, a path, or name= of one saved with save_blueprint.
 
         A .json path is read here, so the file never has to reach the server's disk; a .schem/.schematic path
@@ -234,6 +235,8 @@ class Builder:
         Give origin (the min corner after rotation) or at: where a library asset's anchor block goes. facing
         ("north", "east", "south", "west", or the asset's own "up"/"down") turns an asset that has a stored facing,
         instead of rotation. Without an anchor, at is the min corner.
+
+        name= with style= is a starter piece in that style, e.g. paste(name="well", style="nordic", at=(0, 64, 0)).
         """
         if (origin is None) == (at is None):
             raise AIBuilderError("paste needs origin or at, not both")
@@ -242,7 +245,7 @@ class Builder:
         where = {"origin": _pos(origin)} if origin is not None else {"at": _pos(at)}
         turn = {"facing": facing} if facing is not None else {"rotation": rotation}
         if name is not None:
-            return self._queue("paste", name=name, **where, **turn)
+            return self._queue("paste", name=name, style=style, **where, **turn)
         if not isinstance(blueprint, dict):
             path = Path(blueprint)
             if path.suffix in (".schem", ".schematic"):
@@ -275,14 +278,46 @@ class Builder:
         return self._queue("smooth", region=region, iterations=iterations if iterations != 2 else None)
 
     def roof(self, region, stairs: str, style: str = "gable", along: str | None = None, overhang: int = 1,
-             gable: str | None = None, ridge: str | None = None):
+             gable: str | None = None, ridge: str | None = None, pitch: str | None = None, wings=None, trim: str | None = None,
+             dormers: bool = False):
         """Queues a stair roof over the walls whose footprint is `region`; the region's lowest y is the eaves row.
 
         style "gable" (ridge along the longer side, or along="x"|"z"; `gable` fills the end walls) or "hip".
         The roof sticks out `overhang` on all sides; an odd span is closed with `ridge` (default: the stairs' slab).
+        Also style "gambrel" or "flat", pitch "shallow"|"normal"|"steep", `wings` ([x1, z1, x2, z2] each, joined to
+        the main roof), `trim` (stairs of the gable edge) and `dormers`.
         """
         return self._queue("roof", region=region, stairs=stairs, style=style if style != "gable" else None, along=along,
-                           overhang=overhang if overhang != 1 else None, gable=gable, ridge=ridge)
+                           overhang=overhang if overhang != 1 else None, gable=gable, ridge=ridge, pitch=pitch, wings=wings, trim=trim,
+                           dormers=dormers or None)
+
+    def building(self, region, style: str, floors: int = 1, door: str = "south", wings=None, roof: str | None = None,
+                 pitch: str | None = None, dormers: bool = False, chimney: bool = True, roles: dict | None = None):
+        """Queues a whole shell in a style: plinth, walls with depth, windows, floors, stairs, roof, door and lights.
+
+        `region` is the outer walls with y = the floor, one above the ground; `wings` are more rectangles
+        [x1, z1, x2, z2] that overlap or adjoin it. `roles` swaps blocks of the style, e.g. {"wall": "bricks"}.
+        The flush result's "made" has the rooms' insides, for furnish.
+        """
+        return self._queue("building", region=region, style=style, floors=floors, door=door, wings=wings, roof=roof, pitch=pitch,
+                           dormers=dormers or None, chimney=None if chimney else False, roles=roles)
+
+    def facade(self, region, facing: str, style: str, bay: int | None = None, door: bool = False, roles: dict | None = None):
+        """Queues one wall (1 block thick) with pillars, windows, sills and a cornice, seen from `facing`."""
+        return self._queue("facade", region=region, facing=facing, style=style, bay=bay, door=door or None, roles=roles)
+
+    # These three look at the world after everything else in the same flush, so they fit what the flush builds.
+    def furnish(self, region, room: str, style: str = "medieval"):
+        """Queues furniture for a room; `region` is its air from just above the floor."""
+        return self._queue("furnish", region=region, room=room, style=style)
+
+    def path(self, points: Iterable[Vec], width: int = 3, style: str | None = None, pattern: str | None = None, lights: int = 0):
+        """Queues a path that follows the ground through `points`, with a lamp every `lights` blocks (0 = none)."""
+        return self._queue("path", points=[_pos(p) for p in points], width=width, style=style, pattern=pattern, lights=lights or None)
+
+    def landscape(self, region, type: str = "meadow", density: float = 1, trees: bool = True):
+        """Queues grass, flowers, bushes and trees on the natural ground of the region, clear of what is built."""
+        return self._queue("landscape", region=region, type=type, density=density if density != 1 else None, trees=None if trees else False)
 
     def tree(self, at: Vec, type: str = "oak"):
         """Queues a tree grown by the server (oak, birch, spruce, jungle, acacia, dark_oak, large_oak, ...).
