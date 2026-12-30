@@ -4,6 +4,7 @@ import { featureRefusal } from '../plans';
 import { accessForToken } from './accessTokens';
 import { PAYMENT_REQUIRED, serverLimits } from './billing';
 import { hub, type Json } from './hub';
+import { clientAddress, rateLimit, tooMany } from './rateLimit';
 import { atLeast } from './roles';
 import { bearer } from './tokens';
 
@@ -27,9 +28,13 @@ export async function handlePluginProxy(req: IncomingMessage, res: ServerRespons
     return send(res, ok ? 200 : 404, { ok });
   }
 
+  const from = clientAddress(req);
+  const blocked = rateLimit('badToken').wait(from);
+  if (blocked) return sendTooMany(res, blocked);
   const token = bearer(req.headers.authorization);
   const access = token ? await accessForToken(token) : null;
   if (!access) {
+    rateLimit('badToken').take(from);
     res.setHeader('WWW-Authenticate', 'Bearer');
     return send(res, 401, { error: "missing or wrong access token (copy this server's details from Connect your AI on its page in the panel)" });
   }
@@ -40,6 +45,9 @@ export async function handlePluginProxy(req: IncomingMessage, res: ServerRespons
   // Same answer for "no such server" and "not yours", so tokens can't probe for server ids.
   if (!role) return send(res, 404, { error: `unknown server '${serverId}'` });
   if (!atLeast(role, 'builder')) return send(res, 403, { error: `your role on '${serverId}' is ${role}; building needs builder` });
+
+  const wait = rateLimit('tool').take(`${access.userId}|${serverId}`);
+  if (wait) return sendTooMany(res, wait);
 
   if (rest !== 'mcp') {
     const refused = featureRefusal(await serverLimits(serverId), 'restApi', role === 'owner' ? undefined : serverId);
@@ -97,6 +105,11 @@ export function relayError(e: unknown): [number, Json] {
   if (code === 'TIMEOUT') return [504, { error: msg }];
   console.warn('relay request failed', e);
   return [502, { error: 'relay failed: ' + String(e) }];
+}
+
+function sendTooMany(res: ServerResponse, wait: number) {
+  res.setHeader('Retry-After', String(wait));
+  send(res, 429, { error: tooMany(wait) });
 }
 
 function send(res: ServerResponse, status: number, body: unknown) {

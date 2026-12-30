@@ -1,0 +1,38 @@
+name: Roll back
+
+# Puts an earlier build back in production, without building anything. See "Roll back" in docs/operations.md: the
+# database keeps the migrations that ran since.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit to go back to, its first 7 characters
+        required: true
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: deploy
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag that build latest
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{7}$ ]] || { echo "give the first 7 characters of a commit"; exit 1; }
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker buildx imagetools create --tag "$image:latest" "$image:$COMMIT"
+        env:
+          COMMIT: ${{ inputs.commit }}
+      - name: Trigger Coolify deployment
+        run: .github/deploy.sh
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}

@@ -11,6 +11,7 @@ import { exec, query } from './db';
 import { linkDeps } from './minecraftLinkStore';
 import { AttemptLimit, failure, linkPlayer, playerAssetRequest, unlinkPlayer } from './minecraftLinks';
 import { configured as r2Configured, downloadUrl } from './r2';
+import { clientAddress, rateLimit } from './rateLimit';
 import { atLeast } from './roles';
 import { bearer } from './tokens';
 
@@ -47,6 +48,11 @@ export class TimeoutError extends Error {
 const RECENT = 50;
 /** The plugin pings every few seconds; a socket quiet for this long is dead. */
 const IDLE_MS = 120_000;
+/** A plugin says hello as soon as it connects. */
+const HELLO_MS = 30_000;
+/** What one server can make the panel remember about it, whatever its plugin sends. */
+const MAX_TRACKED = 500;
+const MAX_INFO_CHARS = 64 * 1024;
 
 /** What the dashboard shows about one server while the panel runs: online state, versions, jobs, open drafts. */
 class ServerState {
@@ -60,7 +66,7 @@ class ServerState {
   connected(hello: Json) {
     const { t: _t, ...info } = hello;
     this.online = true;
-    this.info = info;
+    this.info = JSON.stringify(info).length <= MAX_INFO_CHARS ? info : {};
     this.since = Date.now();
     this.running.clear(); // the plugin re-sends job.start for whatever still runs
     this.drafts.clear(); // and draft.update for every open draft
@@ -78,14 +84,15 @@ class ServerState {
     if (event === 'job.end') {
       this.running.delete(id);
       this.remember(job);
-    } else {
+    } else if (this.running.has(id) || this.running.size < MAX_TRACKED) {
       this.running.set(id, job);
     }
   }
 
   draft(summary: Json) {
-    if (summary.status === 'open') this.drafts.set(String(summary.id), summary);
-    else this.drafts.delete(String(summary.id));
+    const id = String(summary.id);
+    if (summary.status !== 'open') this.drafts.delete(id);
+    else if (this.drafts.has(id) || this.drafts.size < MAX_TRACKED) this.drafts.set(id, summary);
   }
 
   private remember(job: Json) {
@@ -189,6 +196,14 @@ export class RelayHub {
 
   /** Takes over an HTTP upgrade to /relay: checks the server token, then accepts the socket. */
   async upgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
+    // Until ws takes the socket over, nobody else listens for a client that hangs up.
+    const gone = () => socket.destroy();
+    socket.on('error', gone);
+    const from = clientAddress(req);
+    if (rateLimit('badToken').wait(from)) {
+      socket.end('HTTP/1.1 429 Too Many Requests\r\nRetry-After: 60\r\nConnection: close\r\n\r\n');
+      return;
+    }
     const token = bearer(req.headers.authorization);
     let serverId: string | null = null;
     try {
@@ -198,9 +213,13 @@ export class RelayHub {
       socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n');
       return;
     }
+    if (socket.destroyed) return;
+    socket.off('error', gone);
     this.wss.handleUpgrade(req, socket, head, ws => {
       if (!serverId) {
-        console.warn(`relay: connection from ${req.socket.remoteAddress} with an unknown token`);
+        rateLimit('badToken').take(from);
+        console.warn(`relay: connection from ${from} with an unknown token`);
+        ws.on('error', () => {});
         ws.close(RELAY.CLOSE_BAD_TOKEN, 'unknown relay token');
         return;
       }
@@ -210,6 +229,8 @@ export class RelayHub {
 
   private accept(serverId: string, ws: WebSocket) {
     const c = new Connection(serverId, ws);
+    const hello = setTimeout(() => { if (!c.ready) ws.terminate(); }, HELLO_MS);
+    hello.unref();
     ws.on('ping', () => { c.lastHeard = Date.now(); });
     ws.on('pong', () => { c.lastHeard = Date.now(); });
     ws.on('message', (data, binary) => {
@@ -224,7 +245,10 @@ export class RelayHub {
       }
       this.onFrame(c, frame);
     });
-    ws.on('close', (code, reason) => this.onClose(c, code, reason.toString()));
+    ws.on('close', (code, reason) => {
+      clearTimeout(hello);
+      this.onClose(c, code, reason.toString());
+    });
     ws.on('error', e => console.debug(`relay: socket error for ${serverId}`, e.message));
   }
 

@@ -40,6 +40,6 @@ COPY .claude/skills ./skills
 ENV CHAT_SKILLS_DIR=/app/skills
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- 'http://127.0.0.1:3000/api/health?live' || exit 1
 # A small young generation: V8 otherwise lets short-lived garbage grow the process by well over 100 MB under load.
 CMD ["node", "--max-semi-space-size=8", "dist/server.js"]

@@ -1091,7 +1091,10 @@ public final class Tools {
         return kept;
     }
 
-    /** An absolute .json, .schem or .schematic path inside {@code safety.blueprint-dirs}, at most 5 MB. */
+    /**
+     * An absolute .json, .schem or .schematic path inside {@code safety.blueprint-dirs}, at most 5 MB. Without any, only
+     * the plugin's own blueprints folder is open: whoever may build here need not be allowed to read the host's files.
+     */
     private static Path blueprintPath(String pathString, Args a) {
         Path path = Path.of(pathString);
         if (!path.isAbsolute()) throw new EditException("path must be absolute");
@@ -1100,17 +1103,23 @@ public final class Tools {
         if (!file.endsWith(".json") && !file.endsWith(".schem") && !file.endsWith(".schematic")) {
             throw new EditException("path must be a .json, .schem or .schematic file");
         }
-        List<Path> allowed = a.blueprintDirs();
-        if (!allowed.isEmpty() && allowed.stream().noneMatch(path::startsWith)) {
-            throw new EditException("path is outside safety.blueprint-dirs");
-        }
+        List<Path> allowed = a.blueprintDirs().isEmpty() ? List.of(savedDir(a.service()).toAbsolutePath().normalize()) : a.blueprintDirs();
+        if (allowed.stream().noneMatch(path::startsWith)) throw new EditException(OUTSIDE);
         try {
+            // Again with links followed: one inside an allowed directory may lead out of it.
+            Path real = path.toRealPath();
+            boolean inside = false;
+            for (Path dir : allowed) inside |= Files.isDirectory(dir) && real.startsWith(dir.toRealPath());
+            if (!inside) throw new EditException(OUTSIDE);
             if (Files.size(path) > MAX_BLUEPRINT_BYTES) throw new EditException("blueprint file is larger than 5 MB");
         } catch (IOException e) {
             throw new EditException("cannot read " + path.getFileName() + ": " + e.getClass().getSimpleName());
         }
         return path;
     }
+
+    private static final String OUTSIDE = "path is outside safety.blueprint-dirs in the plugin's config.yml; "
+            + "without any set, only plugins/AIBuilder/blueprints is open";
 
     private static String starterHint(String name) {
         return StarterAssets.has(name) ? "; for the starter piece of that name add \"style\"" : "";

@@ -1,7 +1,7 @@
 import { isProvider, type ProviderId } from '../../../../../lib/chat';
 import { apiKeyViews, deleteApiKey, keyRefusal, saveApiKey } from '../../../../../lib/server/apiKeys';
 import { checkKey, KeyCheckError } from '../../../../../lib/server/chat/providers';
-import { body, HttpError, json, requireUser, route } from '../../../../../lib/server/route';
+import { body, HttpError, json, limited, requireUser, route } from '../../../../../lib/server/route';
 
 type P = { provider: string };
 
@@ -13,6 +13,7 @@ function providerOf(p: string): ProviderId {
 /** Saves {"key": "..."} for the provider, after the provider accepted it once (a check that spends nothing). */
 export const PUT = route<P>(async (req, params) => {
   const user = await requireUser();
+  limited(user, 'checkKey');
   const provider = providerOf(params.provider);
   const b = await body(req);
   const key = typeof b.key === 'string' ? b.key.trim() : '';

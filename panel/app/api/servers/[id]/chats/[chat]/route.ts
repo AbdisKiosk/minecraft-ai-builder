@@ -1,7 +1,7 @@
 import { messageOf } from '../../../../../../lib/server/chat/message';
 import { chatView, ownChat, startTurn, stop } from '../../../../../../lib/server/chat/runs';
 import { deleteChat } from '../../../../../../lib/server/chat/store';
-import { body, json, requireRole, requireUser, route } from '../../../../../../lib/server/route';
+import { body, json, limited, requireRole, requireUser, route } from '../../../../../../lib/server/route';
 
 type P = { id: string; chat: string };
 
@@ -15,6 +15,7 @@ export const GET = route<P>(async (_req, { id, chat }) => {
 /** The next message: {"text", "images"?, "review"?, "model"?}. Answers 202; the model's answer follows on the chat's events. */
 export const POST = route<P>(async (req, { id, chat }) => {
   const user = await requireUser();
+  limited(user, 'chat');
   await requireRole(user, id, 'builder');
   const row = await ownChat(chat, id, user);
   const b = await body(req);

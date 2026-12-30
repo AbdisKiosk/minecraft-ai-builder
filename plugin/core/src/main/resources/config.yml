@@ -33,7 +33,8 @@ safety:
     world: ""
     min: [0, 0, 0]
     max: [0, 0, 0]
-  # Directories place_blueprint may read files from. Empty = any absolute path.
+  # Directories the paste op's path= may read .json, .schem and .schematic files from, e.g. ["/srv/schematics"].
+  # Empty = only plugins/AIBuilder/blueprints. Anyone who can build here can read such files in these directories.
   blueprint-dirs: []
 
 worldguard:

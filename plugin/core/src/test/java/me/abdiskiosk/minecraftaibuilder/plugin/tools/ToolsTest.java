@@ -560,12 +560,29 @@ class ToolsTest {
 
     @Test
     void schematicFilesComeFromTheBridge() throws IOException {
-        Path file = Files.writeString(dataDir.resolve("tower.schem"), "not read by the fake bridge");
+        Path file = Files.writeString(Files.createDirectories(dataDir.resolve("blueprints")).resolve("tower.schem"), "not read by the fake bridge");
         Op.Paste paste = (Op.Paste) single("paste", args("{\"path\":" + new com.google.gson.JsonPrimitive(file.toString()) + ",\"origin\":[0,0,0]}"));
         assertEquals(2, paste.blueprint().sizeY());
         assertEquals(List.of("0,1,0=oak_stairs[facing=east]"), cells(paste)); // air is skipped
         assertEquals("path must be a .json, .schem or .schematic file",
                 error("place_blueprint", "{\"path\":\"/tmp/tower.nbt\",\"origin\":[0,0,0]}"));
+    }
+
+    @Test
+    void filesOutsideTheBlueprintsFolderAreNotRead() throws IOException {
+        Path outside = Files.writeString(dataDir.resolve("secret.json"), "{}");
+        Path folder = Files.createDirectories(dataDir.resolve("blueprints"));
+        String refused = "path is outside safety.blueprint-dirs";
+        assertTrue(pasteError(outside).startsWith(refused), pasteError(outside));
+        assertTrue(pasteError(folder.resolve("../secret.json")).startsWith(refused));
+        // The same answer for a file that is not there, so the error does not tell what the host has.
+        assertEquals(pasteError(outside), pasteError(dataDir.resolve("none.json")));
+        Path link = Files.createSymbolicLink(folder.resolve("link.json"), outside);
+        assertTrue(pasteError(link).startsWith(refused), pasteError(link));
+    }
+
+    private String pasteError(Path path) {
+        return error("place_blueprint", "{\"path\":" + new com.google.gson.JsonPrimitive(path.toString()) + ",\"origin\":[0,0,0]}");
     }
 
     @Test

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { billingEnabled, billingOf, checkoutUrl } from '../../../../lib/server/billing';
-import { baseUrl, HttpError, route } from '../../../../lib/server/route';
+import { baseUrl, HttpError, limited, route } from '../../../../lib/server/route';
 import { currentUser } from '../../../../lib/server/session';
 
 /**
@@ -13,5 +13,6 @@ export const GET = route(async req => {
   const user = await currentUser();
   if (!user) return NextResponse.redirect(`${base}/auth/login?screen_hint=signup&returnTo=${encodeURIComponent('/api/billing/checkout')}`);
   if ((await billingOf(user.id)).plan !== 'free') return NextResponse.redirect(`${base}/dashboard#/billing`);
+  limited(user, 'checkout');
   return NextResponse.redirect(await checkoutUrl(user, base), 303);
 });

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { topupRefusal } from '../../../../lib/credits';
 import { topupUrl } from '../../../../lib/server/billing';
 import { creditsEnabled } from '../../../../lib/server/credits';
-import { baseUrl, HttpError, route } from '../../../../lib/server/route';
+import { baseUrl, HttpError, limited, route } from '../../../../lib/server/route';
 import { currentUser } from '../../../../lib/server/session';
 
 /**
@@ -17,5 +17,6 @@ export const GET = route(async req => {
   const base = baseUrl(req);
   const user = await currentUser();
   if (!user) return NextResponse.redirect(`${base}/auth/login?returnTo=${encodeURIComponent(`/api/billing/credits?amount=${amount}`)}`);
+  limited(user, 'checkout');
   return NextResponse.redirect(await topupUrl(user, base, amount), 303);
 });

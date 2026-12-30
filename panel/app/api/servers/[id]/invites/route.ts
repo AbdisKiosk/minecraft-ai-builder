@@ -1,7 +1,7 @@
 import { memberRefusal } from '../../../../../lib/plans';
 import { PAYMENT_REQUIRED, serverLimits } from '../../../../../lib/server/billing';
 import { exec, query } from '../../../../../lib/server/db';
-import { baseUrl, body, HttpError, json, requireRole, requireUser, route } from '../../../../../lib/server/route';
+import { baseUrl, body, HttpError, json, limited, requireRole, requireUser, route } from '../../../../../lib/server/route';
 import { grantable, isRole, type Role } from '../../../../../lib/server/roles';
 import { newToken, sha256, shortId } from '../../../../../lib/server/tokens';
 
@@ -26,6 +26,7 @@ export const GET = route<P>(async (_req, { id }) => {
 /** Makes a single-use invite link for a role the caller may give; it lasts seven days. */
 export const POST = route<P>(async (req, { id }) => {
   const user = await requireUser();
+  limited(user, 'invite');
   const mine = await requireRole(user, id, 'admin');
   const { role } = await body(req);
   if (!isRole(role) || !grantable(mine).includes(role)) throw new HttpError(400, `give one of: ${grantable(mine).join(', ')}`);

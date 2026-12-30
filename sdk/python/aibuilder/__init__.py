@@ -264,6 +264,9 @@ class Builder:
         ("north", "east", "south", "west", or the asset's own "up"/"down") turns an asset that has a stored facing,
         instead of rotation. Without an anchor, at is the min corner.
 
+        A .schem or .schematic file is read by the Minecraft server, so it must be on that machine, in
+        plugins/AIBuilder/blueprints or a directory in safety.blueprint-dirs.
+
         name= with style= is a starter piece in that style, e.g. paste(name="well", style="nordic", at=(0, 64, 0)).
         """
         if (origin is None) == (at is None):

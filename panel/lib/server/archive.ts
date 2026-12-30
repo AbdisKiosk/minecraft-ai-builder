@@ -1,6 +1,9 @@
-import { gunzipSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { gunzip } from 'node:zlib';
 import { exec, one, query, transaction } from './db';
+import { HttpError } from './http-error';
 import { readBytes, remove, sizeOf, uploadUrl } from './r2';
+import { rateLimit } from './rateLimit';
 
 // History entries the plugins archive: detail in MySQL, blocks in R2. See RelayProtocol.java for the frames.
 
@@ -8,6 +11,9 @@ const FILES = { diff: 'diff.gz', blocks: 'blocks.json.gz', render: 'render.json.
 export type FileName = keyof typeof FILES;
 const ENTRY = /^h[0-9a-z]{1,24}$/;
 const MAX_FILE = 256 * 1024 * 1024;
+/** What the panel reads into memory of one file, stored and unpacked. A server's plugin wrote it, so it can be anything. */
+const MAX_READ = 48 * 1024 ** 2;
+const MAX_UNPACKED = 96 * 1024 ** 2;
 /** Kept per server; the oldest entries go first. */
 export const KEEP_ENTRIES = 5000;
 export const KEEP_BYTES = 2 * 1024 ** 3;
@@ -34,10 +40,16 @@ export async function uploadUrls(serverId: string, entryId: unknown, files: unkn
   const id = checkEntry(entryId);
   if (!Array.isArray(files) || !files.length || files.length > 3) throw new ArchiveError(400, 'give one to three files');
   const urls: Record<string, string> = {};
+  let bytes = 0;
   for (const f of files as { name?: unknown; size?: unknown }[]) {
     if (!isFile(f?.name)) throw new ArchiveError(400, `unknown file '${String(f?.name)}'`);
     if (!Number.isInteger(f.size) || (f.size as number) < 1 || (f.size as number) > MAX_FILE) throw new ArchiveError(400, `bad size for ${f.name}`);
-    urls[f.name] = await uploadUrl(key(serverId, id, f.name), f.size as number, 'application/gzip');
+    bytes += f.size as number;
+  }
+  // Only entries that are committed count towards KEEP_BYTES, so what a server may upload is limited here too.
+  if (rateLimit('archiveBytes').take(serverId, bytes)) throw new ArchiveError(429, 'this server uploaded too much history today');
+  for (const f of files as { name: FileName; size: number }[]) {
+    urls[f.name] = await uploadUrl(key(serverId, id, f.name), f.size, 'application/gzip');
   }
   return { urls };
 }
@@ -129,14 +141,37 @@ export async function list(serverId: string, limit: number, before: string | nul
   };
 }
 
-/** A gzipped JSON file of an entry, parsed. */
-export async function readJson(serverId: string, entryId: string, name: 'blocks' | 'render'): Promise<unknown | null> {
-  const bytes = await readBytes(key(serverId, entryId, name));
-  return bytes && JSON.parse(gunzipSync(bytes).toString('utf8'));
+const unpack = promisify(gunzip) as (b: Uint8Array, o: { maxOutputLength: number }) => Promise<Buffer>;
+
+/** A gzipped file's content, or 413 when it is larger than `max` unpacked. */
+export async function unzipped(gz: Uint8Array, max = MAX_UNPACKED): Promise<Buffer> {
+  try {
+    return await unpack(gz, { maxOutputLength: max });
+  } catch (e) {
+    if ((e as { code?: string }).code === 'ERR_BUFFER_TOO_LARGE') throw tooLarge();
+    throw e;
+  }
+}
+
+const tooLarge = () => new HttpError(413, 'this history entry is too large to show here');
+
+async function stored(serverId: string, entryId: string, name: FileName): Promise<Uint8Array | null> {
+  try {
+    return await readBytes(key(serverId, entryId, name), MAX_READ);
+  } catch (e) {
+    if (e instanceof RangeError) throw tooLarge();
+    throw e;
+  }
+}
+
+/** A gzipped JSON file of an entry, unpacked but not parsed: parsed, it would take many times the memory. */
+export async function readJson(serverId: string, entryId: string, name: 'blocks' | 'render'): Promise<Buffer | null> {
+  const bytes = await stored(serverId, entryId, name);
+  return bytes && unzipped(bytes);
 }
 
 /** The entry's diff as the plugin encoded it, base64, for reverting an entry the server no longer keeps. */
 export async function diffBase64(serverId: string, entryId: string): Promise<string | null> {
-  const bytes = await readBytes(key(serverId, entryId, 'diff'));
+  const bytes = await stored(serverId, entryId, 'diff');
   return bytes && Buffer.from(bytes).toString('base64');
 }
