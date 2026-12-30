@@ -1,15 +1,77 @@
 name: Build and deploy
 
+# Every pull request is tested. A push to main is tested, and only then built and deployed.
 on:
+  pull_request:
   push:
     branches: [main]
 
 env:
   REGISTRY: ghcr.io
 
+permissions:
+  contents: read
+
 jobs:
-  build-and-deploy:
+  test-plugin:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: plugin/**/*.gradle
+      - run: ./gradlew --no-daemon build
+        working-directory: plugin
+
+  test-panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: aibuilder_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest" --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: panel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: panel/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: mysql://root:test@127.0.0.1:3306/aibuilder_test
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+  test-sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s sdk/python/tests
+      - run: python3 -m unittest discover -s tools/tests
+
+  build-and-deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test-plugin, test-panel, test-sdk]
+    runs-on: ubuntu-latest
+    # One deploy at a time, in order, and not while a rollback runs.
+    concurrency: deploy
     permissions:
       contents: read
       packages: write
@@ -30,6 +92,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Coolify runs latest. The commit's own tag stays, for the rollback workflow to go back to.
       - name: Build and push image
         uses: docker/build-push-action@v6
         with:
@@ -39,13 +102,12 @@ jobs:
           # The commit in the plugin jar's name; the build context has no .git to read it from.
           build-args: GIT_COMMIT=${{ env.GIT_COMMIT }}
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.GIT_COMMIT }}
 
-      # COOLIFY_WEBHOOK is the resource's Deploy Webhook (Webhooks tab: .../api/v1/deploy?uuid=...), not the GitHub
-      # webhook, which answers 200 "Nothing to do" to anything that is not a GitHub event.
       - name: Trigger Coolify deployment
-        run: |
-          response=$(curl --fail-with-body --silent --show-error --request POST '${{ secrets.COOLIFY_WEBHOOK }}' \
-            --header 'Authorization: Bearer ${{ secrets.COOLIFY_TOKEN }}') || { echo "$response"; exit 1; }
-          echo "$response"
-          grep -q '"deployments"' <<< "$response"
+        run: .github/deploy.sh
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}

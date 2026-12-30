@@ -51,7 +51,8 @@ docker run --env-file panel.env -p 3000:3000 aibuilder-panel
 
 Set the variables from `.env.example`, with `APP_BASE_URL` the public `https://` address; the plugins then use the
 matching `wss://` address. `GIT_COMMIT` (or `SOURCE_COMMIT`, which Coolify passes) is the commit in the plugin jar's
-name; without it the downloads are named without one. The container listens on port 3000 and answers `GET /api/health`. Put TLS in front of it:
+name; without it the downloads are named without one. The container listens on port 3000 and answers `GET /api/health`.
+Deploys, rolling back, backups and alerts are in [operations.md](operations.md). Put TLS in front of it:
 tokens and the session cookie travel in every request.
 
 ## Connect a Minecraft server
@@ -237,6 +238,7 @@ providers stay as they are, and nothing on a user's own key is charged.
 
 Invite links are single use and last seven days. Owners invite admins, builders and viewers; admins invite builders
 and viewers. A member can be changed or removed only by someone ranked above them, and anyone but the owner can leave.
+The open invites of a member who is removed, leaves or can no longer invite stop working.
 
 An access token (`aibc_`) builds on one server as its user, so treat it like an SSH key. A server token (`aibs_`) only
 lets a server connect as itself.
