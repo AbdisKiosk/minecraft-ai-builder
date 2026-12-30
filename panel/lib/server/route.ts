@@ -3,6 +3,7 @@ import { roleOf, type UserRow } from './access';
 import { HttpError } from './http-error';
 import { hub, type Json } from './hub';
 import { relayError } from './plugin-proxy';
+import { rateLimit, tooMany, type LimitName } from './rateLimit';
 import { atLeast, type Role } from './roles';
 import { currentUser } from './session';
 
@@ -18,7 +19,11 @@ export function route<P extends Params = Record<string, never>>(fn: Handler<P>) 
       if (req.method !== 'GET' && req.method !== 'HEAD' && !sameOrigin(req)) throw new HttpError(403, 'cross-site request refused');
       return await fn(req, await ctx.params);
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message }, e.status);
+      if (e instanceof HttpError) {
+        const res = json({ error: e.message }, e.status);
+        if (e.retryAfter) res.headers.set('Retry-After', String(e.retryAfter));
+        return res;
+      }
       console.error(`${req.method} ${req.nextUrl.pathname} failed`, e);
       return json({ error: 'internal error' }, 500);
     }
@@ -33,6 +38,12 @@ export async function requireUser(): Promise<UserRow> {
   const user = await currentUser();
   if (!user) throw new HttpError(401, 'sign in first');
   return user;
+}
+
+/** Refuses with 429 when the user has done this too often (rateLimit.ts LIMITS). */
+export function limited(user: UserRow, name: LimitName): void {
+  const wait = rateLimit(name).take(String(user.id));
+  if (wait) throw new HttpError(429, tooMany(wait), wait);
 }
 
 /** The user's role on the server; 404 when they are not a member, 403 when the role is below `needed`. */

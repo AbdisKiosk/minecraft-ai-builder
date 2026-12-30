@@ -1,9 +1,9 @@
 import { clientJar, UnknownVersion } from '../../../../../lib/server/clientJars';
-import { HttpError, requireUser, route } from '../../../../../lib/server/route';
+import { HttpError, limited, requireUser, route } from '../../../../../lib/server/route';
 
 /** Block models and textures for the 3D view. A version's jar never changes, so browsers may keep it. */
 export const GET = route<{ version: string }>(async (_req, { version }) => {
-  await requireUser();
+  limited(await requireUser(), 'clientJar');
   try {
     const jar = await clientJar(version);
     return new Response(jar.body, {

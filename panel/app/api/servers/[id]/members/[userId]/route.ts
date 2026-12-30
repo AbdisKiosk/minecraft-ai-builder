@@ -1,6 +1,7 @@
 import { membersOf, roleOf } from '../../../../../../lib/server/access';
 import { exec } from '../../../../../../lib/server/db';
 import { hub } from '../../../../../../lib/server/hub';
+import { revokeInvitesOf } from '../../../../../../lib/server/invites';
 import { body, HttpError, json, requireRole, requireUser, route } from '../../../../../../lib/server/route';
 import { canManage, grantable, isRole } from '../../../../../../lib/server/roles';
 
@@ -19,6 +20,7 @@ export const PATCH = route<P>(async (req, { id, userId }) => {
   const { role } = await body(req);
   if (!isRole(role) || !grantable(mine).includes(role)) throw new HttpError(400, `give one of: ${grantable(mine).join(', ')}`);
   await exec('UPDATE memberships SET role = ? WHERE server_id = ? AND user_id = ?', [role, id, target]);
+  if (!grantable(role).length) await revokeInvitesOf(id, target);
   hub().emit({ type: 'access', users: [target] });
   return json({ id: target, role });
 });
@@ -36,6 +38,7 @@ export const DELETE = route<P>(async (_req, { id, userId }) => {
     throw new HttpError(403, `${article(mine)} cannot remove ${article(theirs)}`);
   }
   await exec('DELETE FROM memberships WHERE server_id = ? AND user_id = ?', [id, target]);
+  await revokeInvitesOf(id, target);
   hub().emit({ type: 'access', users: [target, ...(await membersOf(id))] });
   return new Response(null, { status: 204 });
 });

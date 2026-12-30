@@ -2,7 +2,7 @@ import { featureRefusal } from '../../../lib/plans';
 import { PAYMENT_REQUIRED, serverLimits } from '../../../lib/server/billing';
 import { hub } from '../../../lib/server/hub';
 import { relayError } from '../../../lib/server/plugin-proxy';
-import { body, HttpError, json, requireRole, requireUser, route } from '../../../lib/server/route';
+import { body, HttpError, json, limited, requireRole, requireUser, route } from '../../../lib/server/route';
 
 const TIMEOUT_MS = 6 * 60_000;
 
@@ -15,6 +15,7 @@ const ints = (v: unknown, n: number): number[] | null =>
  */
 export const POST = route(async req => {
   const user = await requireUser();
+  limited(user, 'promote');
   const b = await body(req);
   const box = ints(b.box, 6);
   const origin = b.origin === undefined || b.origin === null ? null : ints(b.origin, 3);

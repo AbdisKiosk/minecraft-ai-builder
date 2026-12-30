@@ -5,7 +5,7 @@ import { messageOf } from '../../../../../lib/server/chat/message';
 import { startTurn } from '../../../../../lib/server/chat/runs';
 import { chatsOf, createChat, deleteChat } from '../../../../../lib/server/chat/store';
 import { balanceOf, creditsEnabled } from '../../../../../lib/server/credits';
-import { body, HttpError, json, requireRole, requireUser, route } from '../../../../../lib/server/route';
+import { body, HttpError, json, limited, requireRole, requireUser, route } from '../../../../../lib/server/route';
 
 type P = { id: string };
 
@@ -28,6 +28,7 @@ export const GET = route<P>(async (_req, { id }) => {
  */
 export const POST = route<P>(async (req, { id }) => {
   const user = await requireUser();
+  limited(user, 'chat');
   await requireRole(user, id, 'builder');
   const b = await body(req);
   const message = messageOf(b);

@@ -4,7 +4,7 @@ import { addJarEntry, downloadName, SETUP_ENTRY, setupProperties } from '../../.
 import { findJar } from '../../../../../lib/server/jarSource';
 import { hub } from '../../../../../lib/server/hub';
 import { currentRelayToken } from '../../../../../lib/server/relayToken';
-import { baseUrl, HttpError, requireRole, requireUser, route } from '../../../../../lib/server/route';
+import { baseUrl, HttpError, limited, requireRole, requireUser, route } from '../../../../../lib/server/route';
 import { relayConfig } from '../../../../../lib/server/views';
 
 /**
@@ -13,6 +13,7 @@ import { relayConfig } from '../../../../../lib/server/views';
  */
 export const POST = route<{ id: string }>(async (req, { id }) => {
   const user = await requireUser();
+  limited(user, 'pluginJar');
   await requireRole(user, id, 'owner');
   const jar = await findJar();
   if (!jar) throw new HttpError(503, 'this panel has no plugin jar to hand out; build it with ./gradlew build in plugin/');

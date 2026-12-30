@@ -81,6 +81,9 @@ async function withoutClosed(reply: Response, cutoff: number | null): Promise<Re
 const NOT_KEPT = 'The server is offline, and this entry was archived without its pictures (it is older than the archive, or too large to draw).';
 const OFFLINE_VIEW = 'The server is offline. Only the default picture (isometric, from the south-east) is kept; other views need the server online.';
 
+const stored = (body: Buffer | null) =>
+  new Response(body ? new Uint8Array(body) : 'null', { headers: { 'Content-Type': 'application/json' } });
+
 /** The archive's answer to a history request, or null to ask the plugin. */
 async function fromArchive(serverId: string, frame: Json, limits: Limits): Promise<Response | null> {
   const args = frame.args as Json;
@@ -98,12 +101,12 @@ async function fromArchive(serverId: string, frame: Json, limits: Limits): Promi
   if (frame.op === 'get') return json(row.detail);
   const online = hub().online(serverId);
   if (frame.op === 'blocks') {
-    if (row.files.includes('blocks')) return json(await archive.readJson(serverId, row.entry_id, 'blocks'));
+    if (row.files.includes('blocks')) return stored(await archive.readJson(serverId, row.entry_id, 'blocks'));
     return online ? null : json({ error: NOT_KEPT, offline: true }, 503);
   }
   if (frame.op === 'render') {
     const isDefault = (!args.view || args.view === 'iso') && (!args.corner || args.corner === 'se');
-    if (isDefault && row.files.includes('render')) return json(await archive.readJson(serverId, row.entry_id, 'render'));
+    if (isDefault && row.files.includes('render')) return stored(await archive.readJson(serverId, row.entry_id, 'render'));
     if (!online) return json({ error: row.files.includes('render') ? OFFLINE_VIEW : NOT_KEPT, offline: true }, 503);
     return null;
   }

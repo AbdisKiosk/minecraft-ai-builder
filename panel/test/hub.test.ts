@@ -231,3 +231,31 @@ test('the welcome offers account links; link frames are checked before any looku
     hub.closeAll();
   }
 });
+
+test('what one plugin sends cannot grow the panel without end, and a socket that never says hello is dropped', async t => {
+  storage(false);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const hub = new RelayHub();
+  try {
+    const s = connect(hub, 'a');
+    for (let i = 0; i < 2000; i++) {
+      s.frame({ t: 'event', event: 'job.start', job: { id: 'j' + i } });
+      s.frame({ t: 'event', event: 'draft.update', draft: { id: 'd' + i, status: 'open' } });
+    }
+    assert.equal(hub.snapshot('a').running.length, 500);
+    assert.equal(hub.snapshot('a').drafts.length, 500);
+    s.frame({ t: 'event', event: 'job.end', job: { id: 'j0' } });
+    s.frame({ t: 'event', event: 'job.start', job: { id: 'new' } });
+    assert.ok(hub.snapshot('a').running.some((j: any) => j.id === 'new'));
+    s.frame({ t: 'hello', protocol: 2, mc: '1.21.4', junk: 'x'.repeat(100_000) });
+    assert.deepEqual(hub.snapshot('a').info, {});
+
+    const silent = new FakeSocket();
+    (hub as any).accept('b', silent);
+    t.mock.timers.tick(30_000);
+    assert.equal(silent.readyState, 3);
+    assert.equal(s.readyState, 1, 'one that said hello stays');
+  } finally {
+    hub.closeAll();
+  }
+});

@@ -1,6 +1,6 @@
 import { answer, deps } from '../../../lib/server/assetStore';
 import { createAsset, listAssets } from '../../../lib/server/assets';
-import { body, requireUser, route } from '../../../lib/server/route';
+import { body, limited, requireUser, route } from '../../../lib/server/route';
 
 /**
  * The signed-in user's assets, newest first, then those shared with servers they build on (`mine: false`, read-only,
@@ -17,6 +17,7 @@ export const GET = route(async () => {
  */
 export const POST = route(async req => {
   const user = await requireUser();
+  limited(user, 'saveAsset');
   const b = await body(req);
   return answer(() => createAsset(deps(user), user.id, b), 201);
 });
